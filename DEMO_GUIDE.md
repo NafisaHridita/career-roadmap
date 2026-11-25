@@ -9,7 +9,7 @@ Team: **Hridita**, **Joynab** and **Suborna**. Suborna's files: `register.php`, 
 ## Part A: One-time setup (about 10 minutes)
 
 1. **Start MySQL.** Open the **XAMPP Control Panel** and click **Start** next to **MySQL**. It turns green.
-2. **Database:** on this computer the `career_roadmap` database already exists, so you can skip this. On a new computer, open phpMyAdmin (http://localhost/phpmyadmin), click **Import**, choose `database.sql` and click **Import**. The file creates the database and all 13 tables. Or run in a terminal from the project folder:
+2. **Database:** on this computer the `career_roadmap` database already exists, so you can skip this. For a clean new computer, open phpMyAdmin (http://localhost/phpmyadmin), click **Import**, choose `database.sql` and click **Import**. For the current users and saved data, export `career_roadmap` from the old computer and import that private backup instead. See `NEW_LAPTOP_SETUP.md`. Or run in a terminal from the project folder:
 
    ```
    C:\xampp\mysql\bin\mysql.exe -u root < database.sql
@@ -98,7 +98,7 @@ Say first: *"My part is login security (lockout, activity log), Career Managemen
 
 ### C5. Database (1 min) · `database.sql`
 - Open `database.sql` and point out `CREATE DATABASE IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS` and the paused foreign key checks.
-- Say: *"Importing creates the database and all 13 tables, and importing again is safe."*
+- Say: *"Importing creates the database schema, and importing again keeps existing records."*
 
 ### C6. Show the README (30 s)
 - Open `README.md` → **11. Contributions by Suborna**: my files, what I implemented and how to check it.

@@ -40,7 +40,7 @@ i. Open XAMPP Control Panel.
 ii. Start Apache and MySQL.
 iii. Open phpMyAdmin.
 iv. Open the **Import** tab (no need to create a database first).
-v. Choose `database.sql` and click **Import**. The file creates the `career_roadmap` database and all 13 tables. Importing it again is safe: it keeps existing data.
+v. Choose `database.sql` and click **Import**. The file creates the `career_roadmap` database and its current schema. Importing it again is safe: it keeps existing data.
 vi. Or import from a terminal: `C:\xampp\mysql\bin\mysql.exe -u root < database.sql`
 vii. Copy `config/db.example.php` to `config/db.php` and set your MySQL user, password and database name.
 viii. Run the setup script once from the project folder: `C:\xampp\php\php.exe tools\setup.php`. It asks for the first admin's name, email and password, then adds sample careers and approved quiz questions (it skips anything that already exists). To only create or recover the admin without touching careers and questions, run `C:\xampp\php\php.exe tools\setup.php --admin-only`.
@@ -49,6 +49,8 @@ ix. Copy `.env.example` to `.env` and choose the AI:
    - **Ollama (free, offline):** install [Ollama](https://ollama.com/), run `ollama pull llama3.2`, and add `CAREER_AI_PROVIDER=ollama` to `.env`. No key is needed, but answers are slower on a laptop (the quiz result takes about 4 minutes).
 x. Configure authenticated SMTP in `.env` (`MAIL_SMTP_HOST`, `MAIL_SMTP_PORT`, `MAIL_SMTP_SECURITY`, `MAIL_SMTP_USERNAME`, `MAIL_SMTP_PASSWORD`, and a matching `MAIL_FROM_ADDRESS`). Registration codes and password-reset links use this connection; XAMPP sendmail settings are not required.
 xi. Run the project through localhost.
+
+For moving the live database, local SMTP sender, and profile images to another laptop, follow [NEW_LAPTOP_SETUP.md](NEW_LAPTOP_SETUP.md). A `database.sql` import creates structure; use phpMyAdmin **Export** on the current `career_roadmap` database when you need to carry over real users and records.
 
 7. Local Project URL
 
