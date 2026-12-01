@@ -1,12 +1,12 @@
 <?php
 require_once __DIR__ . '/ai_config.php';
 
-function careerAiGenerateQuestions(string $category, int $count): array
+function careerAiGenerateQuestions(string $category, int $count, string $studyField = 'General'): array
 {
     if ($count < 1 || $count > 50) return ['ok'=>false, 'questions'=>[], 'error'=>'Choose between 1 and 50 questions.'];
     $category = trim($category);
     if ($category === '') $category = 'Career Interest';
-    $prompt = "Create exactly {$count} distinct career-interest quiz questions for the category '{$category}'. Ask about work activities, strengths, preferred work environments, and problem-solving styles that can help identify career interests. Avoid generic favorites, food, entertainment, and questions about a current job. Keep each question concise and make its answer choices meaningful and relevant. Return only the requested structured data. Do not add explanations, placeholders, or ellipses.";
+    $prompt = "Create exactly {$count} distinct career-interest quiz questions for students studying {$studyField}, for the category '{$category}'. Make every question and answer choice relevant to exploring careers accessible from or connected to this study field, while allowing students to consider related careers. Ask about work activities, strengths, preferred work environments, and problem-solving styles. Avoid generic favorites, food, entertainment, and questions about a current job. Keep each question concise and make choices meaningful. Return only the requested structured data. Do not add explanations, placeholders, or ellipses.";
     // Grok structured output constrains the response to the exact question and option counts.
     $responseFormat = [
         'type' => 'object',

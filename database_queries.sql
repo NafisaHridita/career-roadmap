@@ -392,3 +392,103 @@ SELECT COUNT(*) AS admin_count FROM users WHERE role = 'admin';
 SELECT COUNT(*) AS career_count FROM careers;
 SELECT COUNT(*) AS approved_question_count FROM questions WHERE status = 'approved';
 
+/* --------------------------------------------------------------------------
+   10. Core SQL examples: SELECT, JOIN, INSERT, UPDATE, DELETE and subqueries
+   These are learning/reference examples for the CareerRoadmap schema.
+   Run read-only SELECT examples freely. Use the sample INSERT/UPDATE/DELETE
+   statements only on a development database and review their WHERE conditions.
+   -------------------------------------------------------------------------- */
+
+-- SELECT with filtering and sorting
+SET @study_field = 'Business & Management';
+SELECT question_id, question_text, category, study_field
+FROM questions
+WHERE status = 'approved'
+  AND study_field = @study_field
+ORDER BY question_id DESC;
+
+-- JOIN: show approved questions together with their answer options
+SELECT q.question_id, q.question_text, o.option_label, o.option_text
+FROM questions AS q
+INNER JOIN options AS o ON o.question_id = q.question_id
+WHERE q.status = 'approved'
+ORDER BY q.question_id, o.option_id;
+
+-- GROUP BY and HAVING: count questions in each field; show fields with 2+ questions
+SELECT study_field, COUNT(*) AS question_count
+FROM questions
+WHERE status = 'approved'
+GROUP BY study_field
+HAVING COUNT(*) >= 2
+ORDER BY question_count DESC, study_field;
+
+-- INSERT: create one pending question for a supported study field
+SET @new_question_text = 'Which type of project would you most like to try?';
+SET @new_question_category = 'Interests';
+SET @new_study_field = 'Business & Management';
+INSERT INTO questions (question_text, category, study_field, status)
+VALUES (@new_question_text, @new_question_category, @new_study_field, 'pending');
+SET @new_question_id = LAST_INSERT_ID();
+
+-- Add its four options
+INSERT INTO options (question_id, option_label, option_text, score_value, category)
+VALUES
+  (@new_question_id, 'A', 'Plan a small business project', 0, @new_question_category),
+  (@new_question_id, 'B', 'Compare costs and budgets', 0, @new_question_category),
+  (@new_question_id, 'C', 'Create a promotion plan', 0, @new_question_category),
+  (@new_question_id, 'D', 'Organize a team task', 0, @new_question_category);
+
+-- UPDATE: edit only the question inserted above; WHERE prevents a table-wide change
+UPDATE questions
+SET question_text = 'What kind of project would you most like to try?'
+WHERE question_id = @new_question_id;
+
+-- DELETE: remove one question and its options together.
+-- This example is commented out so it cannot delete data accidentally.
+-- SET @question_id_to_delete = 123; -- replace with the exact question_id
+-- START TRANSACTION;
+-- DELETE FROM options WHERE question_id = @question_id_to_delete;
+-- DELETE FROM questions WHERE question_id = @question_id_to_delete;
+-- COMMIT;
+-- Use ROLLBACK instead of COMMIT if you need to cancel before saving.
+
+-- SUBQUERY 1 (scalar/correlated): count answer options for each approved question
+SELECT q.question_id, q.question_text,
+       (SELECT COUNT(*)
+        FROM options AS o
+        WHERE o.question_id = q.question_id) AS option_count
+FROM questions AS q
+WHERE q.status = 'approved'
+ORDER BY q.question_id DESC;
+
+-- SUBQUERY 2 (IN): list students who have at least one saved quiz recommendation
+SELECT u.user_id, u.name, u.email
+FROM users AS u
+WHERE u.role = 'student'
+  AND u.user_id IN (
+      SELECT r.user_id
+      FROM career_recommendations AS r
+  )
+ORDER BY u.name;
+
+-- SUBQUERY 3 (EXISTS): list careers that have at least one required skill row
+SELECT c.career_id, c.career_name
+FROM careers AS c
+WHERE EXISTS (
+    SELECT 1
+    FROM career_skills AS cs
+    WHERE cs.career_id = c.career_id
+      AND cs.importance = 'required'
+)
+ORDER BY c.career_name;
+
+-- SUBQUERY 4 (NOT EXISTS): find careers that do not yet have skill rows
+SELECT c.career_id, c.career_name
+FROM careers AS c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM career_skills AS cs
+    WHERE cs.career_id = c.career_id
+)
+ORDER BY c.career_name;
+

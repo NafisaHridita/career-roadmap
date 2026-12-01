@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS `questions` (
   `question_id` int(11) NOT NULL AUTO_INCREMENT,
   `question_text` text NOT NULL,
   `category` varchar(100) DEFAULT NULL,
+  `study_field` varchar(40) NOT NULL DEFAULT 'General',
   `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
   PRIMARY KEY (`question_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

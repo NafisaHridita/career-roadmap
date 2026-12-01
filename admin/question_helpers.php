@@ -25,6 +25,36 @@ function ensureOptionLabelColumn(mysqli $conn): bool
     );
 }
 
+function ensureQuestionFieldColumn(mysqli $conn): bool
+{
+    $result = $conn->query("SHOW COLUMNS FROM questions LIKE 'study_field'");
+    if ($result && $result->num_rows > 0) return true;
+    return (bool)$conn->query("ALTER TABLE questions ADD COLUMN study_field VARCHAR(40) NOT NULL DEFAULT 'General' AFTER category");
+}
+
+function questionStudyFields(): array
+{
+    return [
+        'Arts',
+        'Commerce',
+        'Science',
+        'Finance',
+        'Engineering',
+        'Business & Management',
+        'Computing & Information Technology',
+        'Medicine & Health Sciences',
+        'Law & Legal Studies',
+        'Education & Teaching',
+        'Social Sciences',
+        'Agriculture & Environmental Studies',
+        'Design & Creative Arts',
+        'Media & Communication',
+        'Architecture & Built Environment',
+        'Hospitality & Tourism',
+        'Vocational & Technical Studies',
+    ];
+}
+
 function h($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');

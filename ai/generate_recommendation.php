@@ -9,7 +9,7 @@ function careerAiRecommendationSchema(): array
         'properties' => [
             'overview' => ['type' => 'string'],
             'careers' => [
-                'type' => 'array', 'minItems' => 5, 'maxItems' => 5,
+                'type' => 'array', 'minItems' => 10, 'maxItems' => 10,
                 'items' => [
                     'type' => 'object',
                     'properties' => [
@@ -72,12 +72,12 @@ function careerAiRecommendationPrompt(string $answerText, array $careers = []): 
         }
     }
 
-    return "You are a careful career guide for a student. Use the quiz answers as limited clues, not proof of ability or destiny.\n\n{$catalog}\nQUIZ ANSWERS:\n{$answerText}\n\nReturn useful, realistic JSON matching the schema. Give exactly five distinct real job roles. For each, name the specific answer evidence behind the fit; describe ordinary day-to-day work; give 2-4 skills to build; one low-cost first step; and one honest reality check (entry requirements, routine work, competition, or uncertainty). Do not invent salaries, job guarantees, qualifications, or claim certainty. Do not assume the student's country, budget, grades, or available hours.\n\nCreate a beginner 12-week roadmap in four stages with practical actions and observable milestones. Make the plan modest enough for a student with limited time and money; label suggested study time as adjustable. Each stage must include a short video_search phrase, not a made-up video URL. Explain that credentials and hiring requirements vary by location. Keep wording concrete, encouraging, and concise.";
+    return "You are a careful career guide for a student. Use the quiz answers as limited clues, not proof of ability or destiny.\n\n{$catalog}\nQUIZ ANSWERS:\n{$answerText}\n\nReturn useful, realistic JSON matching the schema. Give exactly ten distinct real job roles, with a balanced range of realistic options connected to the student's interests. For each, name the specific answer evidence behind the fit; describe ordinary day-to-day work; give 2-4 skills to build; one low-cost first step; and one honest reality check (entry requirements, routine work, competition, or uncertainty). Do not invent salaries, job guarantees, qualifications, or claim certainty. Do not assume the student's country, budget, grades, or available hours.\n\nCreate a beginner 12-week roadmap in four stages with practical actions and observable milestones. Make the plan modest enough for a student with limited time and money; label suggested study time as adjustable. Each stage must include a short video_search phrase, not a made-up video URL. Explain that credentials and hiring requirements vary by location. Keep wording concrete, encouraging, and concise.";
 }
 
 function careerAiRecommendationOptions(): array
 {
-    return ['temperature' => 0.3, 'num_predict' => 1800];
+    return ['temperature' => 0.3, 'num_predict' => 4200];
 }
 
 function careerAiGenerateRecommendation(string $answerText, array $careers = []): array
