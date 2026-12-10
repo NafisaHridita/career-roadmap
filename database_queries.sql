@@ -29,9 +29,6 @@ SHOW COLUMNS FROM questions;
 SHOW COLUMNS FROM options;
 SHOW COLUMNS FROM careers;
 SHOW COLUMNS FROM admin_profiles;
-SHOW COLUMNS FROM password_reset_tokens;
-SHOW COLUMNS FROM registration_verifications;
-
 -- Run only if users.account_status is missing:
 -- ALTER TABLE users
 --   ADD COLUMN account_status ENUM('pending','approved') NOT NULL DEFAULT 'approved';
@@ -45,33 +42,6 @@ SHOW COLUMNS FROM registration_verifications;
 
 -- Run only if careers.required_skills is missing:
 -- ALTER TABLE careers ADD COLUMN required_skills TEXT NULL;
-
--- Password reset links are stored as hashes, expire, and can be used once.
-CREATE TABLE IF NOT EXISTS password_reset_tokens (
-  reset_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL,
-  token_hash CHAR(64) NOT NULL,
-  expires_at DATETIME NOT NULL,
-  used_at DATETIME NULL DEFAULT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY user_id (user_id),
-  KEY token_hash (token_hash),
-  KEY expires_at (expires_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Registration codes and the unverified password hash are temporary and expire.
--- The 6-digit code itself is never stored in the database.
-CREATE TABLE IF NOT EXISTS registration_verifications (
-  verification_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  email VARCHAR(150) NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  code_hash VARCHAR(255) NOT NULL,
-  expires_at DATETIME NOT NULL,
-  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY email (email),
-  KEY expires_at (expires_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Run only if careers.created_at is missing:
 -- ALTER TABLE careers ADD COLUMN created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP;
@@ -94,7 +64,8 @@ CREATE TABLE IF NOT EXISTS career_recommendations (
   result_text MEDIUMTEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX (user_id),
-  INDEX (created_at)
+  INDEX (created_at),
+  CONSTRAINT career_recommendations_user_fk FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS admin_profiles (
@@ -105,7 +76,8 @@ CREATE TABLE IF NOT EXISTS admin_profiles (
   github_url VARCHAR(255) NULL,
   photo_path VARCHAR(255) NULL,
   space_label VARCHAR(40) NULL,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT admin_profiles_user_fk FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS admin_profile_social_links (
@@ -115,8 +87,21 @@ CREATE TABLE IF NOT EXISTS admin_profile_social_links (
   profile_url VARCHAR(500) NULL,
   username VARCHAR(120) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  INDEX (user_id)
+  INDEX (user_id),
+  CONSTRAINT admin_profile_social_links_user_fk FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Existing installations created before these relationships were added can
+-- apply the constraints below after confirming there are no orphan user IDs.
+-- ALTER TABLE career_recommendations
+--   ADD CONSTRAINT career_recommendations_user_fk
+--   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE;
+-- ALTER TABLE admin_profiles
+--   ADD CONSTRAINT admin_profiles_user_fk
+--   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE;
+-- ALTER TABLE admin_profile_social_links
+--   ADD CONSTRAINT admin_profile_social_links_user_fk
+--   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE;
 
 /* --------------------------------------------------------------------------
    2. Authentication and registration (login.php, register.php)

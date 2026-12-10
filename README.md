@@ -8,7 +8,7 @@ Career suggestions are starting points for exploration. They are not guarantees 
 
 ### Student portal
 
-- **Verified registration and account access:** students register with an email and password, then confirm the email with a six-digit code. Students can log in after verification; admin review does not block login.
+- **Registration and account access:** students create an account with an email and password, then log in; admin review does not block login.
 - **Career interest quiz:** approved questions are presented one at a time. A filter icon and dropdown let a student choose a study field; the quiz then shows matching questions. “All fields” is also available.
 - **Career recommendations:** quiz answers and the admin career catalog are sent to the configured AI provider. A structured result provides ten career options, evidence from the answers, day-to-day work, skills to build, a practical first step, and a reality check.
 - **Choose a career path:** each recommendation links to its own roadmap page. The student chooses a path first; the separate page builds a four-stage, 12-week plan for that career.
@@ -17,7 +17,7 @@ Career suggestions are starting points for exploration. They are not guarantees 
 - **Learning roadmaps:** request an AI learning plan, including a plan focused on skills still to build.
 - **AI Career Assistant:** ask questions about careers, skills, and learning options.
 - **Recommendation history, profile, settings, and account deletion.**
-- **Password recovery:** students can request an email link to reset a forgotten password.
+- **Password changes:** signed-in students can update their password from Settings.
 
 The quiz and question tools share these study fields:
 
@@ -39,7 +39,6 @@ The quiz and question tools share these study fields:
 - Passwords are stored as hashes.
 - Login creates a new session ID and limits repeated incorrect password attempts.
 - Student and admin pages check the signed-in role.
-- Verification codes and password-reset links expire; reset tokens are stored as hashes.
 - `.env` and `config/db.php` are local configuration files and are excluded from Git. `.htaccess` blocks direct web access to `.env`.
 
 ## Technology
@@ -49,7 +48,6 @@ The quiz and question tools share these study fields:
 - Apache; XAMPP is the documented local setup
 - HTML, CSS, and JavaScript
 - Optional AI provider: xAI Grok or local Ollama
-- SMTP account for registration verification and password-reset email
 
 No Composer or npm install is required.
 
@@ -61,10 +59,12 @@ No Composer or npm install is required.
 | `admin/` | Admin dashboard, question tools, career management, recommendations, reports, activity, and exports |
 | `career/` | Career Explorer, career details, skill matching, roadmap, and recommendation history |
 | `ai/` | Shared AI configuration and question, recommendation, roadmap, and assistant generation |
-| `includes/` | Authentication, email verification, password reset, admin tools, and shared module helpers |
+| `includes/` | Authentication, admin tools, and shared module helpers |
 | `config/db.example.php` | Template for the local database connection |
 | `database.sql` | `career_roadmap` database schema |
 | `database_queries.sql` | Readable examples of SELECT, JOIN, INSERT, UPDATE, DELETE, grouping, and subqueries for the project schema |
+| `DATABASE_DESIGN.md` | Table/key/relationship overview, normalization rationale, and SQL feature map |
+| `DATABASE_VIVA_GUIDE.md` | PHP database call-site count and viva examples for subqueries, JOINs, and aggregates |
 | `tools/setup.php` | Command-line first-admin setup and optional sample data |
 | `assets/` | Styles, scripts, images, and profile uploads |
 | `DEMO_GUIDE.md` | Demo walkthrough, feature checks, and troubleshooting notes |
@@ -105,7 +105,7 @@ new mysqli('127.0.0.1', 'root', '', 'career_roadmap');
 
 `config/db.php` is intentionally ignored by Git. Do not commit real database credentials.
 
-### 4. Configure email and AI
+### 4. Configure AI
 
 Create the local environment file:
 
@@ -114,23 +114,6 @@ Copy-Item .env.example .env
 ```
 
 Edit `.env` and replace the example values. Keep this file private.
-
-#### Email delivery
-
-Email is used for student verification and password reset. Configure an SMTP provider that supports username/password SMTP authentication. For Gmail, use an App Password rather than your usual account password:
-
-```ini
-APP_BASE_URL=http://localhost/CareerRoadmap
-MAIL_FROM_ADDRESS=your-sender@gmail.com
-MAIL_FROM_NAME=CareerRoadmap
-MAIL_SMTP_HOST=smtp.gmail.com
-MAIL_SMTP_PORT=587
-MAIL_SMTP_SECURITY=tls
-MAIL_SMTP_USERNAME=your-sender@gmail.com
-MAIL_SMTP_PASSWORD=your-app-password
-```
-
-Outlook.com can receive messages. Sending from an Outlook.com mailbox requires OAuth2, which is not supported by the simple username/password SMTP configuration above.
 
 #### AI provider
 
@@ -178,7 +161,7 @@ C:\xampp\php\php.exe tools\setup.php --admin-only
 
 ### 6. Open the application
 
-Visit [http://localhost/CareerRoadmap/](http://localhost/CareerRoadmap/). Sign in with the admin account, then register a student account using an email inbox you can access. Student registration requires SMTP delivery for its verification code.
+Visit [http://localhost/CareerRoadmap/](http://localhost/CareerRoadmap/). Sign in with the admin account, then register a student account using an email inbox you can access. Student registration does not require email delivery.
 
 ## Moving the project to another computer
 
@@ -188,7 +171,7 @@ Project files alone do not include local database credentials, saved database re
 2. Copy the project folder to `C:\xampp\htdocs\CareerRoadmap` on the new computer.
 3. Start Apache and MySQL, then import the private database backup into MySQL. If the export does not create the database, create `career_roadmap` first.
 4. Create `config/db.php` from `config/db.example.php` and update the connection values.
-5. Create `.env` from `.env.example`; set the new computer's application URL, SMTP settings, and AI settings.
+5. Create `.env` from `.env.example`; set the new computer's AI settings.
 6. If profile photos need to be preserved, copy the matching files under `assets/uploads/admin_profiles/` and `assets/uploads/student_profiles/`.
 7. Open the site and sign in with the restored account.
 
@@ -198,7 +181,7 @@ The database backup contains student and admin account data, questions, careers,
 
 `database.sql` defines 15 tables:
 
-- **Accounts and access:** `users`, `registration_verifications`, `password_reset_tokens`, `login_attempts`
+- **Accounts and access:** `users`, `login_attempts`
 - **Questions and assessments:** `questions`, `options`, `assessments`, `assessment_answers`
 - **Career data and results:** `careers`, `career_skills`, `career_recommendations`, `ai_recommendations`
 - **Admin data and audit:** `admin_profiles`, `admin_profile_social_links`, `activity_log`
@@ -211,7 +194,7 @@ Some modules also include compatibility helpers that create a missing module tab
 |---|---|
 | Site is not found | Confirm the folder is `C:\xampp\htdocs\CareerRoadmap` and Apache is running. |
 | MySQL connection fails | Confirm MySQL is running and `config/db.php` has the correct host, username, password, and database. |
-| Verification or reset email does not arrive | Check the SMTP host, port, security mode, username, password/App Password, sender address, spam folder, and `APP_BASE_URL`. |
+
 | Grok generation fails | Check `XAI_API_KEY`, the selected model, internet access, and API account access. |
 | Ollama generation fails | Confirm Ollama is running and the configured model has been downloaded with `ollama pull`. |
 | Profile photos are missing after migration | Restore the relevant files under `assets/uploads/` from the original computer. |

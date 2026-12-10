@@ -163,7 +163,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="password-wrap"><input id="password" type="password" name="password" autocomplete="current-password" required placeholder="Enter your password"><button class="show-password" type="button" id="togglePassword">Show</button></div>
                 <button class="submit" type="submit">Log in</button>
             </form>
-            <p class="register" style="margin-top:14px"><a href="forgot_password.php">Forgot password?</a></p>
             <p class="register">New to CareerRoadmap? <a href="register.php">Create an account</a></p>
         </section>
     </main>

@@ -24,7 +24,7 @@ Team: **Hridita**, **Joynab** and **Suborna**. Suborna's files: `register.php`, 
    ```
 
    Type your admin name, email and a password of 8 or more characters. It then adds 8 sample careers (with 48 skills) and 8 approved quiz questions. Write down the admin email and password. To only recover the admin later, run `C:\xampp\php\php.exe tools\setup.php --admin-only`.
-5. **Email (needed for registration):** copy `.env.example` to `.env` and fill in the SMTP settings (`MAIL_SMTP_HOST`, `MAIL_SMTP_PORT`, `MAIL_SMTP_SECURITY`, `MAIL_SMTP_USERNAME`, `MAIL_SMTP_PASSWORD`, `MAIL_FROM_ADDRESS`). Registration codes and password-reset links are sent through it. Do not commit `.env`.
+5. **AI (optional):** copy `.env.example` to `.env` and add your AI provider key. Do not commit `.env`.
 6. **Choose the AI** in the same `.env`, then pick one:
    - **Ollama, free (set up on this computer):** install [Ollama](https://ollama.com/), run `ollama pull llama3.2` once, and put `CAREER_AI_PROVIDER=ollama` in `.env`. No key and no internet needed, but slower: the quiz result takes about 4 minutes.
    - **Grok, online:** put `CAREER_AI_PROVIDER=grok` and your key from [console.x.ai](https://console.x.ai/) as `XAI_API_KEY` in `.env`. Do not share or commit the key. Grok usage is billed per token, so set a spending limit first.
@@ -57,9 +57,9 @@ Use your own test accounts: the admin you created with `tools\setup.php` and a s
 Say first: *"My part is login security (lockout, activity log), Career Management, the AI Recommendations review page, Reports, CSV export and the database schema."*
 
 ### C1. Registration and password strength (2 min) · `register.php`
-1. Log out if needed, then click **Register**. Registration is Hridita's email-verification flow: email + password, then a 6-digit code.
+1. Log out if needed, then click **Register**. Registration uses an email and password, without email verification.
 2. **Password strength meter** (my part): type a short lowercase password → the bar shows *Weak*; type a long password with capitals, numbers and a symbol → *Strong*.
-3. Enter an email you can open and click **Send verification code**. Enter the 6-digit code from the email.
+3. Enter an email and password, then create the account.
 4. You land on the login page with **"Registration successful! You can log in now."**
 
 ### C2. Login security (3 min) · `login.php`
@@ -118,7 +118,7 @@ Say first: *"My part is login security (lockout, activity log), Career Managemen
 4. Click **Logout**.
 
 ### 3. Student registration (2 min)
-1. Click **Register**, enter an email and password, then the 6-digit code from the email.
+1. Click **Register**, then create an account with an email and password.
 2. Log in as that student. The **Student Dashboard** opens without admin approval.
 3. Optional: as admin open **Student Approvals** and click **Save** to add the student to the admin's list.
 
@@ -152,14 +152,13 @@ Tick each one before the demo. Tests 1 to 12 are Suborna's part.
 
 | # | Test | How | Expected result |
 |---|------|-----|-----------------|
-| 1 | Register: verification | Register with an email you can open, enter the 6-digit code | Login page: "Registration successful! You can log in now." |
-| 2 | Register: wrong code | Enter a wrong 6-digit code | "That code is incorrect. N attempt(s) remain." |
-| 3 | Register: email exists | Register with an email that already has an account | "An account with this email already exists." |
-| 4 | Register: password strength | Type a short password, then a strong one | Bar shows *Weak*, then *Strong* |
-| 5 | Login right away | Log in with the new account | Student Dashboard opens (no approval needed) |
-| 6 | Student list is separate | Admin → Student Approvals → Save | Student moves to the admin Student List; login is unchanged |
-| 7 | Activity log: registration | Admin → Activity log | A "Registration" entry for the new student |
-| 8 | Wrong password | Wrong password, or an email that does not exist | "Incorrect email or password. N attempt(s) left…" (same for both) |
+| 1 | Register | Create an account with an email and password | Login page: "Registration successful! You can log in now." |
+| 2 | Register: email exists | Register with an email that already has an account | "An account with this email already exists." |
+| 3 | Register: password strength | Type a short password, then a strong one | Bar shows *Weak*, then *Strong* |
+| 4 | Login right away | Log in with the new account | Student Dashboard opens (no approval needed) |
+| 5 | Student list is separate | Admin → Student Approvals → Save | Student moves to the admin Student List; login is unchanged |
+| 6 | Activity log: registration | Admin → Activity log | A "Registration" entry for the new student |
+| 7 | Wrong password | Wrong password, or an email that does not exist | "Incorrect email or password. N attempt(s) left…" (same for both) |
 | 9 | Careers: add, edit, delete | Career Management | "Career added", "Career updated", "Career deleted" |
 | 10 | Careers: duplicate and search | Add an existing name; search `sql` | Duplicate blocked; only matching careers listed |
 | 11 | Recommendations: search and delete | AI Recommendations | Search finds the student; delete asks first, then "Recommendation deleted." |
@@ -196,7 +195,7 @@ The numbers match **README → 11.0 Complete feature list**. For each feature: w
 ### Accounts
 
 **1. Registration is logged and dated**
-- Steps: Register a new student (email, password, 6-digit code). As admin open **Activity log** → a *Registration* entry appears. In phpMyAdmin → `users` → the new row has `created_at`; **Reports** counts it in *New student registrations*.
+- Steps: Register a new student (email and password). As admin open **Activity log** → a *Registration* entry appears. In phpMyAdmin → `users` → the new row has `created_at`; **Reports** counts it in *New student registrations*.
 - Code: [register.php:85](register.php:85) (`logActivity` after the verified insert) · [register.php:8](register.php:8) (`ensureAdminToolTables` adds `users.created_at`)
 
 **2. Safe request values**
@@ -208,10 +207,10 @@ The numbers match **README → 11.0 Complete feature list**. For each feature: w
 - Code: [register.php:226](register.php:226) (bar styles) · [register.php:268](register.php:268) (bar) · [register.php:288](register.php:288) (JavaScript score: length, upper/lower case, numbers, symbols)
 
 **4. Database errors handled**
-- Steps: Show the code. PHP 8.1+ mysqli throws exceptions on database errors (for example a duplicate email), so these places catch them and show a clear message: setup admin creation, career save, recommendation delete, activity log and lockout.
+- Steps: Demonstrate a duplicate email. PHP 8.1+ mysqli throws exceptions on database errors (for example a duplicate email), so these places catch them and show a clear message: setup admin creation, career save, recommendation delete, activity log and lockout.
 - Code: [tools/setup.php:56](tools/setup.php:56) · [admin/careers.php:89](admin/careers.php:89) · [admin/recommendations.php:23](admin/recommendations.php:23) · [includes/admin_tools.php:62](includes/admin_tools.php:62) (`adminToolsSafely`)
 
-**5. Login right after verification (team rule)**
+**5. Login after registration**
 - Steps: Log in with a newly registered student → the Student Dashboard opens. As admin, **Student Approvals → Save** only adds the student to the admin list.
 - Code: [login.php:64](login.php:64) (no approval check; `account_status` is only for the admin list) · [login.php:16](login.php:16) (registration message)
 
@@ -392,7 +391,7 @@ The numbers match **README → 11.0 Complete feature list**. For each feature: w
 |---------|-----|
 | "Database connection failed" | Start MySQL in the XAMPP Control Panel |
 | Can't log in as admin | Run `tools\setup.php` (Part A, step 4). If an admin already exists, use that account's email |
-| No verification email arrives | Check the SMTP settings in `.env` and the spam folder; wait 1 minute before requesting a new code |
+
 | "Too many failed attempts" | Wait 15 minutes, or log in as admin → Activity log → **Unlock** |
 | Reports charts are empty | Normal on a new database: register students and finish a quiz first |
 | "No approved quiz questions" or "No career paths" | Run `tools\setup.php`, or add them as admin |

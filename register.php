@@ -2,162 +2,25 @@
 session_start();
 require_once 'config/db.php';
 require_once 'includes/module_helpers.php';
-require_once 'includes/registration_verification_helpers.php';
-// [ashasuborna] Activity log and users.created_at for Reports (#23, #38)
 require_once 'includes/admin_tools.php';
 ensureAdminToolTables($conn);
-
-if (!ensureUserApprovalColumn($conn) || !ensureRegistrationVerificationTable($conn)) {
-    http_response_code(500);
-    die('Registration is temporarily unavailable. Check the database setup and try again.');
-}
-$conn->query('DELETE FROM registration_verifications WHERE expires_at < NOW()');
-
+if (!ensureUserApprovalColumn($conn)) { http_response_code(500); die('Registration is temporarily unavailable. Check the database setup and try again.'); }
 if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-$message = '';
-$messageType = 'error';
-$step = 'details';
-$emailValue = '';
-
-function registrationEscape($value): string
-{
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
-
-function registrationDisplayName(string $email): string
-{
-    $localPart = (string)strstr($email, '@', true);
-    $name = preg_replace('/[._+\-]+/', ' ', $localPart) ?? '';
-    $name = trim(preg_replace('/\s+/', ' ', $name) ?? '');
-    return mb_substr($name !== '' ? mb_convert_case($name, MB_CASE_TITLE, 'UTF-8') : 'Student', 0, 100);
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $emailValue = strtolower(trim((string)($_POST['email'] ?? '')));
-    $action = (string)($_POST['action'] ?? 'send_code');
-    $postedToken = (string)($_POST['csrf_token'] ?? '');
-
-    if (!hash_equals($_SESSION['csrf_token'], $postedToken)) {
-        $message = 'Your session expired. Refresh the page and try again.';
-    } elseif (!filter_var($emailValue, FILTER_VALIDATE_EMAIL) || strlen($emailValue) > 150) {
-        $message = 'Enter a valid email address.';
-    } elseif ($action === 'verify_code') {
-        $step = 'verify';
-        $code = trim((string)($_POST['verification_code'] ?? ''));
-        if (!preg_match('/^\d{6}$/', $code)) {
-            $message = 'Enter the 6-digit code from your email.';
-        } else {
-            $stmt = $conn->prepare('SELECT verification_id,password_hash,code_hash,(expires_at > NOW()) AS is_valid,attempts FROM registration_verifications WHERE email=? LIMIT 1');
-            $stmt->bind_param('s', $emailValue);
-            $stmt->execute();
-            $verification = $stmt->get_result()->fetch_assoc();
-            $stmt->close();
-
-            if (!$verification) {
-                $message = 'No active verification code was found. Request a new code.';
-                $step = 'details';
-            } elseif (!(int)$verification['is_valid']) {
-                $stmt = $conn->prepare('DELETE FROM registration_verifications WHERE email=?');
-                $stmt->bind_param('s', $emailValue); $stmt->execute(); $stmt->close();
-                $message = 'That code expired. Enter your details to request a new one.';
-                $step = 'details';
-            } elseif ((int)$verification['attempts'] >= 5) {
-                $message = 'Too many incorrect codes. Wait 1 minute, then request a new code.';
-            } elseif (!password_verify($code, $verification['code_hash'])) {
-                $stmt = $conn->prepare('UPDATE registration_verifications SET attempts=attempts+1 WHERE email=?');
-                $stmt->bind_param('s', $emailValue); $stmt->execute(); $stmt->close();
-                $remaining = max(0, 4 - (int)$verification['attempts']);
-                $message = $remaining > 0 ? "That code is incorrect. {$remaining} attempt(s) remain." : 'Too many incorrect codes. Wait 1 minute, then request a new code.';
-            } else {
-                $passwordHash = (string)$verification['password_hash'];
-                $name = registrationDisplayName($emailValue);
-                try {
-                    // Email ownership is confirmed before a student row is created.
-                    // Pending here means "not yet saved to the admin list"; login remains open.
-                    $stmt = $conn->prepare("INSERT INTO users (name,email,password,role,account_status) VALUES (?,?,?,'student','pending')");
-                    $stmt->bind_param('sss', $name, $emailValue, $passwordHash);
-                    $stmt->execute();
-                    $newUserId = (int)$stmt->insert_id;
-                    $stmt->close();
-                    $stmt = $conn->prepare('DELETE FROM registration_verifications WHERE email=?');
-                    $stmt->bind_param('s', $emailValue); $stmt->execute(); $stmt->close();
-                    // [ashasuborna] Activity log entry for each verified registration (#23)
-                    logActivity($conn, 'register', "New student registered: {$emailValue}", $newUserId, $name);
-                    header('Location: login.php?registered=1');
-                    exit();
-                } catch (mysqli_sql_exception $exception) {
-                    if ((int)$exception->getCode() === 1062) {
-                        $stmt = $conn->prepare('DELETE FROM registration_verifications WHERE email=?');
-                        $stmt->bind_param('s', $emailValue); $stmt->execute(); $stmt->close();
-                        $message = 'An account with this email already exists. Please log in instead.';
-                        $step = 'details';
-                    } else {
-                        $message = 'Registration could not be completed. Please try again.';
-                    }
-                }
-            }
-        }
-    } elseif ($action === 'resend_code') {
-        $step = 'verify';
-        $stmt = $conn->prepare('SELECT created_at,(created_at > NOW() - INTERVAL 60 SECOND) AS cooldown FROM registration_verifications WHERE email=? LIMIT 1');
-        $stmt->bind_param('s', $emailValue); $stmt->execute();
-        $previous = $stmt->get_result()->fetch_assoc(); $stmt->close();
-        if (!$previous) {
-            $step = 'details';
-            $message = 'No active verification was found. Enter your details to request a code.';
-        } elseif ((int)$previous['cooldown']) {
-            $message = 'Please wait 1 minute between verification code requests.';
-        } else {
-            $code = (string)random_int(100000, 999999);
-            $codeHash = password_hash($code, PASSWORD_DEFAULT);
-            $stmt = $conn->prepare('UPDATE registration_verifications SET code_hash=?,expires_at=DATE_ADD(NOW(),INTERVAL 10 MINUTE),attempts=0,created_at=NOW() WHERE email=?');
-            $stmt->bind_param('ss', $codeHash, $emailValue); $saved = $stmt->execute(); $stmt->close();
-            if ($saved && sendCareerRoadmapVerificationEmail($emailValue, $code, careerRoadmapEnv())) {
-                $message = 'A new verification code was sent. It expires in 10 minutes.';
-                $messageType = 'success';
-            } else {
-                $message = 'We could not send the verification email. Check the email delivery settings and try again later.';
-            }
-        }
-    } else {
-        $step = 'details';
-        $password = (string)($_POST['password'] ?? '');
-        if (strlen($password) < 8) {
-            $message = 'Password must be at least 8 characters.';
-        } else {
-            $stmt = $conn->prepare('SELECT user_id FROM users WHERE email=? LIMIT 1');
-            $stmt->bind_param('s', $emailValue); $stmt->execute();
-            $accountExists = $stmt->get_result()->num_rows > 0; $stmt->close();
-            if ($accountExists) {
-                $message = 'An account with this email already exists. Please log in instead.';
-            } else {
-                $stmt = $conn->prepare('SELECT created_at,(created_at > NOW() - INTERVAL 60 SECOND) AS cooldown FROM registration_verifications WHERE email=? LIMIT 1');
-                $stmt->bind_param('s', $emailValue); $stmt->execute();
-                $previous = $stmt->get_result()->fetch_assoc(); $stmt->close();
-                if ($previous && (int)$previous['cooldown']) {
-                    $step = 'verify';
-                    $message = 'A code was sent recently. Check your inbox or wait 1 minute before requesting another.';
-                } else {
-                    $code = (string)random_int(100000, 999999);
-                    $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-                    $codeHash = password_hash($code, PASSWORD_DEFAULT);
-                    $stmt = $conn->prepare("INSERT INTO registration_verifications (email,password_hash,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,DATE_ADD(NOW(),INTERVAL 10 MINUTE),0,NOW()) ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash),code_hash=VALUES(code_hash),expires_at=VALUES(expires_at),attempts=0,created_at=NOW()");
-                    $stmt->bind_param('sss', $emailValue, $passwordHash, $codeHash);
-                    $saved = $stmt->execute(); $stmt->close();
-                    $settings = careerRoadmapEnv();
-                    if ($saved && sendCareerRoadmapVerificationEmail($emailValue, $code, $settings)) {
-                        $step = 'verify';
-                        $message = 'We sent a 6-digit verification code to your email. It expires in 10 minutes.';
-                        $messageType = 'success';
-                    } else {
-                        $stmt = $conn->prepare('DELETE FROM registration_verifications WHERE email=?');
-                        $stmt->bind_param('s', $emailValue); $stmt->execute(); $stmt->close();
-                        $message = 'We could not send the verification email. Set a working authenticated SMTP sender in the project .env file, then try again.';
-                    }
-                }
-            }
-        }
-    }
+$message=''; $messageType='error'; $emailValue='';
+function registrationEscape($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+function registrationDisplayName(string $email): string { $local=(string)strstr($email,'@',true); $name=preg_replace('/[._+\-]+/',' ',$local)??''; $name=trim(preg_replace('/\s+/',' ',$name)??''); return mb_substr($name!==''?mb_convert_case($name,MB_CASE_TITLE,'UTF-8'):'Student',0,100); }
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+ $emailValue=strtolower(trim((string)($_POST['email']??''))); $password=(string)($_POST['password']??'');
+ if (!hash_equals($_SESSION['csrf_token'],(string)($_POST['csrf_token']??''))) $message='Your session expired. Refresh the page and try again.';
+ elseif (!filter_var($emailValue,FILTER_VALIDATE_EMAIL)||strlen($emailValue)>150) $message='Enter a valid email address.';
+ elseif (strlen($password)<8) $message='Password must be at least 8 characters.';
+ else { $stmt=$conn->prepare('SELECT user_id FROM users WHERE email=? LIMIT 1'); $stmt->bind_param('s',$emailValue); $stmt->execute(); $exists=$stmt->get_result()->num_rows>0; $stmt->close();
+  if ($exists) $message='An account with this email already exists. Please log in instead.';
+  else { $name=registrationDisplayName($emailValue); $hash=password_hash($password,PASSWORD_DEFAULT);
+   try { $stmt=$conn->prepare("INSERT INTO users (name,email,password,role,account_status) VALUES (?,?,?,'student','pending')"); $stmt->bind_param('sss',$name,$emailValue,$hash); $stmt->execute(); $id=(int)$stmt->insert_id; $stmt->close(); logActivity($conn,'register',"New student registered: {$emailValue}",$id,$name); header('Location: login.php?registered=1'); exit(); }
+   catch (mysqli_sql_exception $e) { $message=(int)$e->getCode()===1062?'An account with this email already exists. Please log in instead.':'Registration could not be completed. Please try again.'; }
+  }
+ }
 }
 ?>
 
@@ -240,35 +103,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="note">✨ Everyone is welcome. Register and log in to get started.</p>
         </section>
         <section class="form-side">
-            <h2><?= $step === 'verify' ? 'Verify your email' : 'Create your account' ?></h2>
-            <p class="subtitle"><?= $step === 'verify' ? 'Enter the 6-digit code we sent to your inbox.' : 'Start with your email and password. No name is needed.' ?></p>
+            <h2>Create your account</h2>
+            <p class="subtitle">Start with your email and password. No name is needed.</p>
             <?php if ($message): ?><p class="error<?= $messageType === 'success' ? ' success' : '' ?>" role="<?= $messageType === 'success' ? 'status' : 'alert' ?>"><?= registrationEscape($message) ?></p><?php endif; ?>
-            <?php if ($step === 'verify'): ?>
-                <form method="post" autocomplete="off">
-                    <input type="hidden" name="csrf_token" value="<?= registrationEscape($_SESSION['csrf_token']) ?>">
-                    <input type="hidden" name="action" value="verify_code">
-                    <label for="email">Email address</label><input id="email" type="email" name="email" value="<?= registrationEscape($emailValue) ?>" readonly>
-                    <label for="verification_code">Verification code</label><input id="verification_code" type="text" name="verification_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code">
-                    <button class="submit" type="submit">Verify and create account</button>
-                </form>
-                <form method="post">
-                    <input type="hidden" name="csrf_token" value="<?= registrationEscape($_SESSION['csrf_token']) ?>">
-                    <input type="hidden" name="action" value="resend_code">
-                    <input type="hidden" name="email" value="<?= registrationEscape($emailValue) ?>">
-                    <button class="secondary" type="submit">Resend code</button>
-                    <a class="secondary" href="register.php">Use a different email</a>
-                </form>
-            <?php else: ?>
-                <form method="post" autocomplete="on">
-                    <input type="hidden" name="csrf_token" value="<?= registrationEscape($_SESSION['csrf_token']) ?>">
-                    <input type="hidden" name="action" value="send_code">
-                    <label for="email">Email address</label><input id="email" type="email" name="email" autocomplete="email" maxlength="150" required value="<?= registrationEscape($emailValue) ?>" placeholder="you@example.com">
-                    <label for="password">Password</label><div class="password-wrap"><input id="password" type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"><button class="show-password" type="button" id="togglePassword">Show</button></div>
-                    <?php /* [ashasuborna] Password strength meter (#3) */ ?>
-                    <div class="strength" aria-live="polite"><div class="strength-bar"><span id="strengthFill"></span></div><small id="strengthText">Password strength: type a password</small></div>
-                    <button class="submit" type="submit">Send verification code</button>
-                </form>
-            <?php endif; ?>
+            <form method="post" autocomplete="on">
+                <input type="hidden" name="csrf_token" value="<?= registrationEscape($_SESSION['csrf_token']) ?>">
+                <label for="email">Email address</label><input id="email" type="email" name="email" autocomplete="email" maxlength="150" required value="<?= registrationEscape($emailValue) ?>" placeholder="you@example.com">
+                <label for="password">Password</label><div class="password-wrap"><input id="password" type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"><button class="show-password" type="button" id="togglePassword">Show</button></div>
+                <div class="strength" aria-live="polite"><div class="strength-bar"><span id="strengthFill"></span></div><small id="strengthText">Password strength: type a password</small></div>
+                <button class="submit" type="submit">Create account</button>
+            </form>
             <p class="login">Already have an account? <a href="login.php">Log in</a></p>
         </section>
     </main>

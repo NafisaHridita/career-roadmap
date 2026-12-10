@@ -69,7 +69,8 @@ function ensureRecommendationTable(mysqli $conn): bool
         result_text MEDIUMTEXT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX (user_id),
-        INDEX (created_at)
+        INDEX (created_at),
+        CONSTRAINT career_recommendations_user_fk FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
@@ -83,7 +84,8 @@ function ensureAdminProfileTable(mysqli $conn): bool
         github_url VARCHAR(255) NULL,
         photo_path VARCHAR(255) NULL,
         space_label VARCHAR(40) NULL,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT admin_profiles_user_fk FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     if (!$created) return false;
 
@@ -103,7 +105,8 @@ function ensureAdminSocialLinksTable(mysqli $conn): bool
         profile_url VARCHAR(500) NULL,
         username VARCHAR(120) NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        INDEX (user_id)
+        INDEX (user_id),
+        CONSTRAINT admin_profile_social_links_user_fk FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 ?>
