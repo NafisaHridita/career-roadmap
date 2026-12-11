@@ -1,202 +1,136 @@
 # CareerRoadmap
 
-CareerRoadmap is a PHP and MySQL web application for student career exploration. Students answer a field-filtered interest quiz, review AI-generated career suggestions, explore career information, and build a learning plan for a path they choose. Administrators manage quiz questions and career data and review reports.
+CareerRoadmap is a PHP and MySQL web application that helps students explore careers. Students can take an interest quiz, get AI generated career suggestions, browse careers and skills, and request learning roadmaps. Administrators manage student records, quiz questions, and career information.
 
-Career suggestions are starting points for exploration. They are not guarantees of a student's ability, admission, or employment.
+Career suggestions are for exploration and are not guarantees of ability, admission, or employment.
 
 ## Features
 
-### Student portal
+### Student
 
-- **Registration and account access:** students create an account with an email and password, then log in; admin review does not block login.
-- **Career interest quiz:** approved questions are presented one at a time. A filter icon and dropdown let a student choose a study field; the quiz then shows matching questions. “All fields” is also available.
-- **Career recommendations:** quiz answers and the admin career catalog are sent to the configured AI provider. A structured result provides ten career options, evidence from the answers, day-to-day work, skills to build, a practical first step, and a reality check.
-- **Choose a career path:** each recommendation links to its own roadmap page. The student chooses a path first; the separate page builds a four-stage, 12-week plan for that career.
-- **Career Explorer:** browse career descriptions and required skills.
-- **Skill Gap Checker:** select skills already known to see a match estimate and remaining skills.
-- **Learning roadmaps:** request an AI learning plan, including a plan focused on skills still to build.
-- **AI Career Assistant:** ask questions about careers, skills, and learning options.
-- **Recommendation history, profile, settings, and account deletion.**
-- **Password changes:** signed-in students can update their password from Settings.
+- Register, log in, and manage account details and password.
+- Take the career interest quiz using approved questions; filter questions by study field.
+- Receive AI generated career recommendations based on quiz responses and the career catalog; view saved recommendation history.
+- Browse career descriptions and required skills in Career Explorer.
+- Compare existing skills with a career's required skills.
+- Request a career roadmap and ask the AI Career Assistant about careers and learning options.
+- Manage a profile, update settings, or delete the account.
 
-The quiz and question tools share these study fields:
+### Admin
 
-`Arts`, `Commerce`, `Science`, `Finance`, `Engineering`, `Business & Management`, `Computing & Information Technology`, `Medicine & Health Sciences`, `Law & Legal Studies`, `Education & Teaching`, `Social Sciences`, `Agriculture & Environmental Studies`, `Design & Creative Arts`, `Media & Communication`, `Architecture & Built Environment`, `Hospitality & Tourism`, and `Vocational & Technical Studies`.
+- Review registrations and manage the student list.
+- Generate draft quiz questions with AI; review, edit, approve, reject, and manage questions.
+- Add, edit, search, and remove careers and maintain their descriptions and skills.
+- Browse saved student recommendations.
+- View reports, activity records, login lockout information, and export supported data as CSV.
+- Manage the admin profile.
 
-### Admin portal
+## Requirements
 
-- **Dashboard:** entry points for student management, quiz questions, careers, and saved recommendations.
-- **Question generation and review:** generate AI-drafted questions for a selected field; drafts are saved as pending. Edit, approve, reject, or delete questions.
-- **Question lists and filters:** edit approved questions after approval, filter question lists by study field, and bulk-delete selected approved questions.
-- **Career management:** add, edit, search, and remove careers; maintain descriptions, required skills, categories, and demand levels.
-- **AI recommendations:** search saved student results, show or hide details, print a result, export CSV, or remove a result.
-- **Reports and analytics:** review registrations, quiz results, career recommendations, categories, demand, and skills.
-- **Activity log:** inspect account and admin activity, search or filter events, and unlock a locked login.
-- **Student list tools, admin profile, and CSV exports.**
+- Windows with XAMPP (Apache, PHP 8.1 or later, and MySQL/MariaDB)
+- PHP MySQLi and `mysqlnd` support
+- Internet access and an xAI API key for AI generation
+- A modern web browser
 
-### Account and data safeguards
+No Composer or npm installation is required.
 
-- Passwords are stored as hashes.
-- Login creates a new session ID and limits repeated incorrect password attempts.
-- Student and admin pages check the signed-in role.
-- `.env` and `config/db.php` are local configuration files and are excluded from Git. `.htaccess` blocks direct web access to `.env`.
+## Install with XAMPP
 
-## Technology
+### 1. Put the project in htdocs
 
-- PHP 8.1 or later with MySQLi and `mysqlnd`
-- MySQL or MariaDB
-- Apache; XAMPP is the documented local setup
-- HTML, CSS, and JavaScript
-- Optional AI provider: xAI Grok or local Ollama
-
-No Composer or npm install is required.
-
-## Project structure
-
-| Path | Purpose |
-|---|---|
-| `student/` | Student dashboard, quiz, career results, selected-path roadmap, profile, settings, and AI assistant |
-| `admin/` | Admin dashboard, question tools, career management, recommendations, reports, activity, and exports |
-| `career/` | Career Explorer, career details, skill matching, roadmap, and recommendation history |
-| `ai/` | Shared AI configuration and question, recommendation, roadmap, and assistant generation |
-| `includes/` | Authentication, admin tools, and shared module helpers |
-| `config/db.example.php` | Template for the local database connection |
-| `database.sql` | `career_roadmap` database schema |
-| `database_queries.sql` | Readable examples of SELECT, JOIN, INSERT, UPDATE, DELETE, grouping, and subqueries for the project schema |
-| `DATABASE_DESIGN.md` | Table/key/relationship overview, normalization rationale, and SQL feature map |
-| `DATABASE_VIVA_GUIDE.md` | PHP database call-site count and viva examples for subqueries, JOINs, and aggregates |
-| `tools/setup.php` | Command-line first-admin setup and optional sample data |
-| `assets/` | Styles, scripts, images, and profile uploads |
-| `DEMO_GUIDE.md` | Demo walkthrough, feature checks, and troubleshooting notes |
-
-## Setup on Windows with XAMPP
-
-### 1. Install and place the project
-
-Install XAMPP with PHP 8.1+ and MySQL/MariaDB. Put the project folder here:
+Place this folder at:
 
 ```text
 C:\xampp\htdocs\CareerRoadmap
 ```
 
-Open the XAMPP Control Panel and start **Apache** and **MySQL**.
+Open XAMPP Control Panel and start **Apache** and **MySQL**.
 
-### 2. Create the database
+### 2. Import the database
 
-1. Open [http://localhost/phpmyadmin](http://localhost/phpmyadmin).
-2. Choose **Import** and select the project's `database.sql`.
-3. Start the import. The script creates the `career_roadmap` database and its tables; you do not need to create the database first.
+1. Open [phpMyAdmin](http://localhost/phpmyadmin).
+2. Choose **Import** and select `database.sql` from this project.
+3. Start the import. The script creates and selects the `career_roadmap` database and its tables.
 
-The schema import uses `CREATE TABLE IF NOT EXISTS`, so importing it again preserves existing rows. To carry over real project data from another computer, use a private export of that computer's database instead of relying on the schema file alone; see [Moving the project to another computer](#moving-the-project-to-another-computer).
+`database.sql` is the schema and does not contain your local account data. To move an existing installation with its records, export the database from phpMyAdmin and import that private backup on the other computer.
 
-### 3. Configure the database connection
+### 3. Set the database connection
 
-From PowerShell in the project folder, copy the template:
+In PowerShell, from the project folder, copy the example configuration:
 
 ```powershell
 Copy-Item config/db.example.php config/db.php
 ```
 
-Edit `config/db.php` if the local MySQL host, username, password, or database name differs. The template uses:
+The default local connection is MySQL at `127.0.0.1`, user `root`, no password, database `career_roadmap`. Edit `config/db.php` if your MySQL settings differ. This file is local and should not be committed.
 
-```php
-new mysqli('127.0.0.1', 'root', '', 'career_roadmap');
-```
+### 4. Set up AI access
 
-`config/db.php` is intentionally ignored by Git. Do not commit real database credentials.
-
-### 4. Configure AI
-
-Create the local environment file:
+Copy the environment template:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and replace the example values. Keep this file private.
-
-#### AI provider
-
-**xAI Grok (default):** add a valid xAI key to `.env`:
+Edit `.env` and set your xAI API key:
 
 ```ini
 XAI_API_KEY=your_xai_api_key
 CAREER_AI_MODEL=grok-4.7
 ```
 
-The default endpoint is `https://api.x.ai/v1/responses`. The provider may charge for API usage.
+Keep `.env` private and do not commit a real API key. AI powered quiz generation, recommendations, roadmaps, and assistant responses need a valid key and internet access. The AI model can be changed with `CAREER_AI_MODEL`.
 
-**Ollama (local):** install and start [Ollama](https://ollama.com/), then download the default local model:
+### 5. Create the first admin
 
-```powershell
-ollama pull llama3.2
-```
-
-Add these settings to `.env`:
-
-```ini
-CAREER_AI_PROVIDER=ollama
-OLLAMA_MODEL=llama3.2
-```
-
-Local generation does not need an xAI key, but can take longer, especially on a laptop.
-
-### 5. Create the first admin account
-
-Run the setup script from the project folder:
+Run this in PowerShell from the project folder:
 
 ```powershell
 C:\xampp\php\php.exe tools\setup.php
 ```
 
-Follow the prompts for the admin name, email, and password (at least eight characters). On a new database, the script also adds eight sample careers and eight approved quiz questions. It skips sample data when those records already exist, so it can be rerun safely.
+Enter the admin name, email, and password when prompted. The setup script also adds sample careers and quiz questions when those records are absent. It skips records that already exist when run again.
 
-The setup questions use the `General` field. Choose **All fields** in the student quiz to use these samples. To try a specific field filter, generate or edit questions for that field in the admin portal and approve them.
-
-To create or recover an admin without seeding sample careers or questions:
+To create an admin without adding sample records:
 
 ```powershell
 C:\xampp\php\php.exe tools\setup.php --admin-only
 ```
 
-### 6. Open the application
+### 6. Open the site
 
-Visit [http://localhost/CareerRoadmap/](http://localhost/CareerRoadmap/). Sign in with the admin account, then register a student account using an email inbox you can access. Student registration does not require email delivery.
+Visit [http://localhost/CareerRoadmap/](http://localhost/CareerRoadmap/). Sign in with the admin account or register a student account.
 
-## Moving the project to another computer
+## Database
 
-Project files alone do not include local database credentials, saved database records, or necessarily all uploaded profile images.
+The main schema is in `database.sql`. It includes account, career, question, quiz response, recommendation, profile, login attempt, and activity log tables. Foreign keys connect related records such as quiz options to questions and recommendations to users or careers. Some pages also create or update supporting tables and columns through helpers when needed.
 
-1. On the original computer, use phpMyAdmin **Export** on the `career_roadmap` database and save the SQL backup privately.
-2. Copy the project folder to `C:\xampp\htdocs\CareerRoadmap` on the new computer.
-3. Start Apache and MySQL, then import the private database backup into MySQL. If the export does not create the database, create `career_roadmap` first.
-4. Create `config/db.php` from `config/db.example.php` and update the connection values.
-5. Create `.env` from `.env.example`; set the new computer's AI settings.
-6. If profile photos need to be preserved, copy the matching files under `assets/uploads/admin_profiles/` and `assets/uploads/student_profiles/`.
-7. Open the site and sign in with the restored account.
+For the schema relationships and query examples, see:
 
-The database backup contains student and admin account data, questions, careers, and saved results. Keep it private and do not commit it to Git. If an admin account must be recovered, use the `--admin-only` setup command above.
+- [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — tables, keys, relationships, and design notes
+- [database_queries.sql](database_queries.sql) — SQL examples and reference queries; do not run the whole file as a batch
 
-## Database overview
+## Project folders and files
 
-`database.sql` defines 15 tables:
-
-- **Accounts and access:** `users`, `login_attempts`
-- **Questions and assessments:** `questions`, `options`, `assessments`, `assessment_answers`
-- **Career data and results:** `careers`, `career_skills`, `career_recommendations`, `ai_recommendations`
-- **Admin data and audit:** `admin_profiles`, `admin_profile_social_links`, `activity_log`
-
-Some modules also include compatibility helpers that create a missing module table or add a missing column when the module is opened.
-
-## Common troubleshooting
-
-| Issue | Check |
+| Path | What it contains |
 |---|---|
-| Site is not found | Confirm the folder is `C:\xampp\htdocs\CareerRoadmap` and Apache is running. |
-| MySQL connection fails | Confirm MySQL is running and `config/db.php` has the correct host, username, password, and database. |
+| `student/` | Student dashboard, quiz, results, roadmap, profile, settings, and assistant pages |
+| `admin/` | Admin dashboard, student and question management, careers, recommendations, reports, activity, and exports |
+| `career/` | Career Explorer, career details, skill comparison, roadmaps, and recommendation history |
+| `ai/` | AI configuration and generation endpoints |
+| `includes/` | Shared authentication, database helpers, and admin tools |
+| `assets/` | Styles, scripts, images, and uploaded profile photos |
+| `config/db.example.php` | Database connection template |
+| `database.sql` | Initial database schema |
+| `tools/setup.php` | First-admin setup and optional sample data |
+| `DEMO_GUIDE.md` | Project walkthrough and demo notes |
 
-| Grok generation fails | Check `XAI_API_KEY`, the selected model, internet access, and API account access. |
-| Ollama generation fails | Confirm Ollama is running and the configured model has been downloaded with `ollama pull`. |
-| Profile photos are missing after migration | Restore the relevant files under `assets/uploads/` from the original computer. |
+## Troubleshooting
 
-For a guided walkthrough and feature checks, see [DEMO_GUIDE.md](DEMO_GUIDE.md).
+| Problem | What to check |
+|---|---|
+| The site does not open | Confirm the folder is under `C:\xampp\htdocs\CareerRoadmap` and Apache is running. |
+| Database connection error | Confirm MySQL is running and the values in `config/db.php` match your local MySQL setup. |
+| Database tables are missing | Import `database.sql` into phpMyAdmin and check that `career_roadmap` is selected. |
+| AI generation fails | Check internet access, `XAI_API_KEY` in `.env`, and that the xAI account can use the configured model. |
+| Profile photos do not appear after moving computers | Copy the relevant files from `assets/uploads/admin_profiles/` and `assets/uploads/student_profiles/`. |
