@@ -1,6 +1,6 @@
 <?php
 require_once "../includes/auth_check.php";
-// [ashasuborna] AI Assistant requires a student login (#35)
+// AI Assistant requires a student login
 requireRole('student');
 require_once "../config/db.php";
 require_once "../ai/career_assistant.php";

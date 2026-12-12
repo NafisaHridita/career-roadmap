@@ -4,7 +4,7 @@
 // It creates the first admin account (registration only creates students) and adds
 // sample careers and approved quiz questions when those tables are empty.
 // Running it again is safe: it skips anything that already exists.
-// [ashasuborna] First-time setup: admin, sample careers and questions; safe to rerun (#40)
+// First-time setup: admin, sample careers and questions; safe to rerun
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(); }
 $adminOnly = in_array('--admin-only', $argv ?? [], true);
 
@@ -34,7 +34,7 @@ if ($admins > 0) {
     $hash = password_hash($password, PASSWORD_DEFAULT);
     // A deleted admin may still have a student row with the same unique email.
     // Promote that existing account so its user_id and related records survive.
-    // [ashasuborna] PHP 8.1+ mysqli throws exceptions on errors (for example a duplicate email),
+    // PHP 8.1+ mysqli throws exceptions on errors (for example a duplicate email),
     // so catch them and print a clear message instead of a fatal error.
     try {
         $find = $conn->prepare('SELECT user_id FROM users WHERE email = ? LIMIT 1');
@@ -92,7 +92,7 @@ if ($careerCount > 0) {
     echo 'Added ' . count($careers) . " sample careers.\n";
 }
 
-// [ashasuborna] Category and demand for the sample careers (#40)
+// Category and demand for the sample careers
 // 2b. Category and job demand for the sample careers (Career Management filters and Reports).
 // Only fills careers that have no category yet, so admin edits are never overwritten.
 require_once __DIR__ . '/../includes/admin_tools.php';
@@ -148,9 +148,9 @@ if ($approved > 0) {
     echo 'Added ' . count($questions) . " approved quiz questions.\n";
 }
 
-// [ashasuborna] Skill Profile & DB Lab module: tables, views, function, procedures, triggers (#53)
-require_once __DIR__ . '/../includes/suborna_db.php';
-echo subornaDbReady($conn) ? "Database module (database_suborna.sql) is installed.\n"
+// Skill Profile & DB Lab module: tables, views, function, procedures, triggers
+require_once __DIR__ . '/../includes/advanced_db.php';
+echo advancedDbReady($conn) ? "Database module (database_advanced.sql) is installed.\n"
     : "Database module could not be installed; open admin DB Lab and press Reinstall.\n";
 
 echo "Setup finished.\n";

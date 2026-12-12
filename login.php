@@ -2,7 +2,7 @@
 session_start();
 include 'config/db.php';
 require_once 'includes/module_helpers.php';
-// [ashasuborna] Login lockout and activity log helpers (#6, #23)
+// Login lockout and activity log helpers
 require_once 'includes/admin_tools.php';
 // Older databases may not have the account_status column yet (used by the admin Student List).
 ensureUserApprovalColumn($conn);
@@ -31,7 +31,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $message = "Enter your email and password.";
         $messageType = "error";
     } elseif (($lock = loginLockStatus($conn, $email))['locked']) {
-        // [ashasuborna] Login lockout: blocked while locked, even with the right password (#6)
+        // Login lockout: blocked while locked, even with the right password
         // Brute-force protection: too many wrong passwords in a short time.
         $message = "Too many failed attempts. For your security, login is locked for {$lock['minutes']} more minute(s). Try again later or ask an admin to unlock it.";
         $messageType = "locked";
@@ -46,7 +46,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $user = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        // [ashasuborna] Same message for wrong email or password, attempts left, lock after 5 (#6, #7)
+        // Same message for wrong email or password, attempts left, lock after 5
         // One message for a wrong email or a wrong password, so the form does not reveal which emails are registered.
         if (!$user || !password_verify($password, $user['password'])) {
             recordLoginAttempt($conn, $email, false);
@@ -64,7 +64,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             // Team rule: verified students can log in right away. account_status only controls
             // the admin's Student List (Student Approvals), never login.
             recordLoginAttempt($conn, $email, true);
-            // [ashasuborna] New session ID and email in session (#8)
+            // New session ID and email in session
             // New session ID after login protects against session fixation.
             session_regenerate_id(true);
             $_SESSION['user_id'] = $user['user_id'];

@@ -109,7 +109,7 @@ For the schema relationships and query examples, see:
 
 - [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — tables, keys, relationships, and design notes
 - [database_queries.sql](database_queries.sql) — SQL examples and reference queries; do not run the whole file as a batch
-- [database_suborna.sql](database_suborna.sql) and [SUBORNA_DATABASE.md](SUBORNA_DATABASE.md) — Skill Profile module: views, stored function and procedures, triggers, indexes (admin **DB Lab** page shows them live)
+- [database_advanced.sql](database_advanced.sql) and [DATABASE_ADVANCED.md](DATABASE_ADVANCED.md) — Skill Profile module: views, stored function and procedures, triggers, indexes (admin **DB Lab** page shows them live)
 
 ## Project folders and files
 

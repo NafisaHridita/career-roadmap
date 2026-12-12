@@ -1,18 +1,18 @@
 <?php
-// [ashasuborna] Career Compare: two careers side by side with your match, shared and unique skills (#59)
+// Career Compare: two careers side by side with your match, shared and unique skills
 // Uses sp_compare_careers (LEFT JOIN UNION LEFT JOIN = FULL OUTER JOIN, GROUP BY, EXISTS),
 // v_career_overview (LEFT JOIN + correlated subquery) and fn_skill_match_percent.
 session_start();
 require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../includes/admin_tools.php';
-require_once __DIR__ . '/../includes/suborna_db.php';
+require_once __DIR__ . '/../includes/advanced_db.php';
 careerPageRequireStudent();
 
 $userId = (int)$_SESSION['user_id'];
-$ready = ensureCareerTables($conn) && subornaDbReady($conn);
+$ready = ensureCareerTables($conn) && advancedDbReady($conn);
 $h = 'careerPageEscape';
 
-$careers = $ready ? subornaQuery($conn, 'SELECT career_id, career_name, fn_skill_match_percent(?, career_id) AS match_percent FROM careers ORDER BY match_percent DESC, career_name', 'i', $userId) : [];
+$careers = $ready ? advancedQuery($conn, 'SELECT career_id, career_name, fn_skill_match_percent(?, career_id) AS match_percent FROM careers ORDER BY match_percent DESC, career_name', 'i', $userId) : [];
 $ids = array_map(static fn($c) => (int)$c['career_id'], $careers);
 $a = (int)requestText($_GET, 'a');
 $b = (int)requestText($_GET, 'b');
@@ -21,12 +21,12 @@ if (!in_array($b, $ids, true) || $b === $a) $b = current(array_filter($ids, stat
 
 $info = $rows = [];
 if ($ready && $a && $b) {
-    foreach (subornaQuery($conn, 'SELECT o.*, fn_skill_match_percent(?, o.career_id) AS match_percent,
+    foreach (advancedQuery($conn, 'SELECT o.*, fn_skill_match_percent(?, o.career_id) AS match_percent,
                                          EXISTS (SELECT 1 FROM saved_careers s WHERE s.user_id = ? AND s.career_id = o.career_id) AS is_saved
                                   FROM v_career_overview o WHERE o.career_id IN (?, ?)', 'iiii', $userId, $userId, $a, $b) as $r) {
         $info[(int)$r['career_id']] = $r;
     }
-    $rows = subornaQuery($conn, 'CALL sp_compare_careers(?, ?, ?)', 'iii', $userId, $a, $b);
+    $rows = advancedQuery($conn, 'CALL sp_compare_careers(?, ?, ?)', 'iii', $userId, $a, $b);
 }
 $shared = count(array_filter($rows, static fn($r) => $r['in_a'] && $r['in_b']));
 $total = count($rows);

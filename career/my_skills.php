@@ -1,15 +1,15 @@
 <?php
-// [ashasuborna] My Skill Profile: skill CRUD, best matching careers, missing skills and saved careers (#45, #46, #54)
+// My Skill Profile: skill CRUD, best matching careers, missing skills and saved careers
 // Uses the student_skills and saved_careers tables, the fn_skill_match_percent function and the
-// sp_top_matching_careers / sp_student_skill_gap procedures from database_suborna.sql.
+// sp_top_matching_careers / sp_student_skill_gap procedures from database_advanced.sql.
 session_start();
 require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../includes/admin_tools.php';
-require_once __DIR__ . '/../includes/suborna_db.php';
+require_once __DIR__ . '/../includes/advanced_db.php';
 careerPageRequireStudent();
 
 $userId = (int)$_SESSION['user_id'];
-$ready = ensureCareerTables($conn) && subornaDbReady($conn);
+$ready = ensureCareerTables($conn) && advancedDbReady($conn);
 $levels = ['Beginner', 'Intermediate', 'Advanced'];
 $self = 'my_skills.php';
 
@@ -85,11 +85,11 @@ $mySkills = $suggestions = $top = $saved = $gapRows = [];
 $gapCareer = null;
 $gapPercent = 0;
 if ($ready) {
-    $mySkills = subornaQuery($conn, 'SELECT student_skill_id, skill_name, skill_level, added_at FROM student_skills WHERE user_id = ? ORDER BY skill_name', 'i', $userId);
+    $mySkills = advancedQuery($conn, 'SELECT student_skill_id, skill_name, skill_level, added_at FROM student_skills WHERE user_id = ? ORDER BY skill_name', 'i', $userId);
     // Skills that careers ask for, most needed first (v_skill_demand view).
-    $suggestions = subornaQuery($conn, 'SELECT skill_name, careers_needing FROM v_skill_demand ORDER BY careers_needing DESC, skill_name LIMIT 60');
-    $top = subornaQuery($conn, 'CALL sp_top_matching_careers(?, ?)', 'ii', $userId, 6);
-    $saved = subornaQuery($conn, 'SELECT c.career_id, c.career_name, c.demand_level, sc.note, sc.saved_at,
+    $suggestions = advancedQuery($conn, 'SELECT skill_name, careers_needing FROM v_skill_demand ORDER BY careers_needing DESC, skill_name LIMIT 60');
+    $top = advancedQuery($conn, 'CALL sp_top_matching_careers(?, ?)', 'ii', $userId, 6);
+    $saved = advancedQuery($conn, 'SELECT c.career_id, c.career_name, c.demand_level, sc.note, sc.saved_at,
                                          fn_skill_match_percent(?, c.career_id) AS match_percent
                                   FROM saved_careers sc JOIN careers c ON c.career_id = sc.career_id
                                   WHERE sc.user_id = ? ORDER BY match_percent DESC, c.career_name', 'ii', $userId, $userId);
@@ -97,8 +97,8 @@ if ($ready) {
     if ($gapId) {
         $gapCareer = careerPageGetById($conn, $gapId);
         if ($gapCareer) {
-            $gapRows = subornaQuery($conn, 'CALL sp_student_skill_gap(?, ?)', 'ii', $userId, $gapId);
-            $gapPercent = (int)(subornaQuery($conn, 'SELECT fn_skill_match_percent(?, ?) AS p', 'ii', $userId, $gapId)[0]['p'] ?? 0);
+            $gapRows = advancedQuery($conn, 'CALL sp_student_skill_gap(?, ?)', 'ii', $userId, $gapId);
+            $gapPercent = (int)(advancedQuery($conn, 'SELECT fn_skill_match_percent(?, ?) AS p', 'ii', $userId, $gapId)[0]['p'] ?? 0);
         }
     }
 }

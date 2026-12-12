@@ -1,19 +1,19 @@
 <?php
-// [ashasuborna] Installs and calls the database objects of database_suborna.sql (#53)
+// Installs and calls the database objects of database_advanced.sql
 // The .sql file is the single source: this helper splits it on ; and on "DELIMITER $$" blocks,
 // so phpMyAdmin import and the app create exactly the same tables, views, routines and triggers.
 
-const SUBORNA_DB_FILE = __DIR__ . '/../database_suborna.sql';
-const SUBORNA_TABLES = ['student_skills', 'saved_careers', 'career_audit', 'skill_goals'];
-const SUBORNA_VIEWS = ['v_career_overview', 'v_student_career_match', 'v_skill_demand', 'v_login_security', 'v_goal_progress', 'v_student_leaderboard'];
-const SUBORNA_ROUTINES = ['fn_skill_match_percent', 'sp_student_skill_gap', 'sp_top_matching_careers', 'sp_category_report', 'sp_unlock_login', 'sp_plan_goals', 'sp_compare_careers'];
-const SUBORNA_TRIGGERS = ['trg_student_skills_bi', 'trg_careers_ai', 'trg_careers_au', 'trg_careers_ad', 'trg_saved_careers_ai', 'trg_skill_goals_bu', 'trg_skill_goals_au'];
+const ADVANCED_DB_FILE = __DIR__ . '/../database_advanced.sql';
+const ADVANCED_TABLES = ['student_skills', 'saved_careers', 'career_audit', 'skill_goals'];
+const ADVANCED_VIEWS = ['v_career_overview', 'v_student_career_match', 'v_skill_demand', 'v_login_security', 'v_goal_progress', 'v_student_leaderboard'];
+const ADVANCED_ROUTINES = ['fn_skill_match_percent', 'sp_student_skill_gap', 'sp_top_matching_careers', 'sp_category_report', 'sp_unlock_login', 'sp_plan_goals', 'sp_compare_careers'];
+const ADVANCED_TRIGGERS = ['trg_student_skills_bi', 'trg_careers_ai', 'trg_careers_au', 'trg_careers_ad', 'trg_saved_careers_ai', 'trg_skill_goals_bu', 'trg_skill_goals_au'];
 
 // Splits the SQL file into single statements. Comment lines are dropped; inside a
 // DELIMITER $$ block a statement ends at $$ instead of ;.
-function subornaDbStatements(): array
+function advancedDbStatements(): array
 {
-    $sql = (string)@file_get_contents(SUBORNA_DB_FILE);
+    $sql = (string)@file_get_contents(ADVANCED_DB_FILE);
     $statements = [];
     $delimiter = ';';
     $buffer = '';
@@ -32,10 +32,10 @@ function subornaDbStatements(): array
 }
 
 // Runs every statement. Returns the error messages (empty array = success).
-function subornaDbInstall(mysqli $conn): array
+function advancedDbInstall(mysqli $conn): array
 {
     $errors = [];
-    foreach (subornaDbStatements() as $statement) {
+    foreach (advancedDbStatements() as $statement) {
         try {
             $conn->query($statement);
         } catch (Throwable $e) {
@@ -46,7 +46,7 @@ function subornaDbInstall(mysqli $conn): array
 }
 
 // Counts which of the module's objects exist in the current database.
-function subornaDbStatus(mysqli $conn): array
+function advancedDbStatus(mysqli $conn): array
 {
     $count = static function (string $sql, array $names) use ($conn): int {
         $in = implode(',', array_fill(0, count($names), '?'));
@@ -59,10 +59,10 @@ function subornaDbStatus(mysqli $conn): array
     };
     try {
         return [
-            'tables' => $count("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME IN ({IN})", SUBORNA_TABLES),
-            'views' => $count('SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ({IN})', SUBORNA_VIEWS),
-            'routines' => $count('SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME IN ({IN})', SUBORNA_ROUTINES),
-            'triggers' => $count('SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ({IN})', SUBORNA_TRIGGERS),
+            'tables' => $count("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME IN ({IN})", ADVANCED_TABLES),
+            'views' => $count('SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ({IN})', ADVANCED_VIEWS),
+            'routines' => $count('SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME IN ({IN})', ADVANCED_ROUTINES),
+            'triggers' => $count('SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN ({IN})', ADVANCED_TRIGGERS),
         ];
     } catch (Throwable $e) {
         return ['tables' => 0, 'views' => 0, 'routines' => 0, 'triggers' => 0];
@@ -70,20 +70,20 @@ function subornaDbStatus(mysqli $conn): array
 }
 
 // Installs the module once if anything is missing. Returns true when everything exists.
-function subornaDbReady(mysqli $conn): bool
+function advancedDbReady(mysqli $conn): bool
 {
     static $ready = null;
     if ($ready !== null) return $ready;
-    $want = ['tables' => count(SUBORNA_TABLES), 'views' => count(SUBORNA_VIEWS), 'routines' => count(SUBORNA_ROUTINES), 'triggers' => count(SUBORNA_TRIGGERS)];
-    if (subornaDbStatus($conn) == $want) return $ready = true;
-    $errors = subornaDbInstall($conn);
+    $want = ['tables' => count(ADVANCED_TABLES), 'views' => count(ADVANCED_VIEWS), 'routines' => count(ADVANCED_ROUTINES), 'triggers' => count(ADVANCED_TRIGGERS)];
+    if (advancedDbStatus($conn) == $want) return $ready = true;
+    $errors = advancedDbInstall($conn);
     if ($errors) error_log('CareerRoadmap DB module install: ' . implode(' | ', $errors));
-    return $ready = subornaDbStatus($conn) == $want;
+    return $ready = advancedDbStatus($conn) == $want;
 }
 
 // Runs a prepared CALL/SELECT and returns all rows of the first result set.
 // A CALL returns an extra status result; the loop reads it so the connection stays usable.
-function subornaQuery(mysqli $conn, string $sql, string $types = '', ...$params): array
+function advancedQuery(mysqli $conn, string $sql, string $types = '', ...$params): array
 {
     $stmt = $conn->prepare($sql);
     if ($types !== '') $stmt->bind_param($types, ...$params);
@@ -99,7 +99,7 @@ function subornaQuery(mysqli $conn, string $sql, string $types = '', ...$params)
 }
 
 // Tells the career_audit triggers who made the change (MySQL session variable @app_user).
-function subornaSetAppUser(mysqli $conn): void
+function advancedSetAppUser(mysqli $conn): void
 {
     try {
         $name = (string)($_SESSION['name'] ?? $_SESSION['email'] ?? 'system');

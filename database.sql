@@ -3,12 +3,12 @@
 -- It creates the career_roadmap database if needed. Every table uses IF NOT EXISTS,
 -- so importing again is safe and keeps existing data.
 -- After importing, run tools\setup.php once to create the first admin and sample data.
--- [ashasuborna] Creates the database; safe to import again (#37)
+-- Creates the database; safe to import again
 CREATE DATABASE IF NOT EXISTS `career_roadmap` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE `career_roadmap`;
 
 -- Foreign key checks are paused during schema setup; dependent tables are ordered after their parents.
--- [ashasuborna] Foreign key checks paused so a new database imports cleanly (#37)
+-- Foreign key checks paused so a new database imports cleanly
 SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE IF NOT EXISTS `users` (
@@ -163,21 +163,21 @@ CREATE TABLE IF NOT EXISTS `activity_log` (
   KEY `action` (`action`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- [ashasuborna] required_skills, created_at, category, demand_level columns (#38)
+-- required_skills, created_at, category, demand_level columns
 
 
 
 
 
 
--- [ashasuborna] account_status marks the admin Student List (not login); created_at for Reports (#5, #38)
+-- account_status marks the admin Student List (not login); created_at for Reports
 
 
--- [ashasuborna] Login lockout table (#6, #38)
+-- Login lockout table
 -- Failed and successful logins, used to lock a login for 15 minutes after 5 wrong passwords.
 
 
--- [ashasuborna] Activity Log table (#23, #38)
+-- Activity Log table
 -- Admin Activity Log: logins, lockouts, registrations, career changes and exports.
 
 

@@ -71,6 +71,6 @@ in `career_recommendations` instead.
   used by admin reports and question lists.
 
 Views, a stored function, stored procedures and triggers are defined in
-`database_suborna.sql` (Skill Profile and DB Lab module, by ashasuborna). It adds the
+`database_advanced.sql` (Skill Profile, Learning Plan and DB Lab module). It adds the
 `student_skills`, `saved_careers` and `career_audit` tables. See
-[SUBORNA_DATABASE.md](SUBORNA_DATABASE.md) and the admin **DB Lab** page.
+[DATABASE_ADVANCED.md](DATABASE_ADVANCED.md) and the admin **DB Lab** page.

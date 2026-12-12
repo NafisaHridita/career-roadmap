@@ -11,15 +11,15 @@ elseif($id){
         $skills=careerPageSkills($career['required_skills']??'');
         if(!$skills) echo '<p class="content-box">No skills listed for this career yet.</p>';
         else {
-            // [ashasuborna] Skill Gap Checker: match percentage, progress bar, missing skills (#26)
+            // Skill Gap Checker: match percentage, progress bar, missing skills
             // Skill gap checker: the student ticks the skills they already have.
             $checked=$_SERVER['REQUEST_METHOD']==='POST';
             $have=$checked?array_values(array_intersect($skills,array_map('strval',(array)($_POST['have']??[])))):[];
-            // [ashasuborna] Boxes start ticked from the student's saved skill profile (student_skills) (#54)
+            // Boxes start ticked from the student's saved skill profile (student_skills)
             if(!$checked){
-                require_once __DIR__.'/../includes/suborna_db.php';
+                require_once __DIR__.'/../includes/advanced_db.php';
                 $profile=[];
-                if(subornaDbReady($conn)) foreach(subornaQuery($conn,'SELECT skill_name FROM student_skills WHERE user_id=?','i',(int)$_SESSION['user_id']) as $row) $profile[]=mb_strtolower($row['skill_name']);
+                if(advancedDbReady($conn)) foreach(advancedQuery($conn,'SELECT skill_name FROM student_skills WHERE user_id=?','i',(int)$_SESSION['user_id']) as $row) $profile[]=mb_strtolower($row['skill_name']);
                 $have=array_values(array_filter($skills,static fn($s)=>in_array(mb_strtolower($s),$profile,true)));
                 if(isset($_GET['saved'])) echo '<p class="content-box">✔ Ticked skills saved to <a class="career-link" href="my_skills.php">My skill profile</a>.</p>';
             }
@@ -30,7 +30,7 @@ elseif($id){
                 if($missing){
                     echo '<p>Skills to build next:</p>';
                     foreach($missing as $skill) echo '<span class="skill-pill gap-pill">'.careerPageEscape($skill).'</span>';
-                    // [ashasuborna] Send the missing skills to the roadmap page (#27)
+                    // Send the missing skills to the roadmap page
                     echo '<form method="post" action="roadmap.php?id='.(int)$career['career_id'].'">';
                     foreach($missing as $skill) echo '<input type="hidden" name="focus[]" value="'.careerPageEscape($skill).'">';
                     echo '<p><button type="submit">Build a roadmap for my missing skills</button></p></form>';

@@ -1,19 +1,19 @@
--- [ashasuborna] Skill Profile & Database Lab module (#45-#56)
+-- Skill Profile & Database Lab module
 -- Tables, keys, constraints, indexes, views, a stored function, stored procedures and triggers
--- for Suborna's part of CareerRoadmap. Import AFTER database.sql:
+-- for CareerRoadmap. Import AFTER database.sql:
 --   phpMyAdmin: select career_roadmap -> Import -> this file
---   or: C:\xampp\mysql\bin\mysql.exe -u root career_roadmap < database_suborna.sql
--- The app also installs it automatically (includes/suborna_db.php), and the admin
+--   or: C:\xampp\mysql\bin\mysql.exe -u root career_roadmap < database_advanced.sql
+-- The app also installs it automatically (includes/advanced_db.php), and the admin
 -- "DB Lab" page has a Reinstall button. Every statement is safe to run again.
 -- Written for MariaDB 10.4 (XAMPP).
 
 USE `career_roadmap`;
 
 -- =====================================================================
--- 1. TABLES (3NF). Keys and constraints are explained in SUBORNA_DATABASE.md
+-- 1. TABLES (3NF). Keys and constraints are explained in DATABASE_ADVANCED.md
 -- =====================================================================
 
--- [ashasuborna] One row per (student, skill): the student's own skill profile (#45)
+-- One row per (student, skill): the student's own skill profile
 -- Many-to-one with users. UNIQUE(user_id, skill_name) stops duplicate skills per student.
 CREATE TABLE IF NOT EXISTS `student_skills` (
   `student_skill_id` INT NOT NULL AUTO_INCREMENT,
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS `student_skills` (
   CONSTRAINT `chk_student_skill_name` CHECK (CHAR_LENGTH(TRIM(`skill_name`)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- [ashasuborna] Saved (bookmarked) careers: many-to-many link between users and careers (#46)
+-- Saved (bookmarked) careers: many-to-many link between users and careers
 -- Composite UNIQUE key makes each (student, career) pair appear once.
 CREATE TABLE IF NOT EXISTS `saved_careers` (
   `saved_id` INT NOT NULL AUTO_INCREMENT,
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS `saved_careers` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- [ashasuborna] Career change history, written only by triggers (#47)
+-- Career change history, written only by triggers
 -- No foreign key on career_id on purpose: the history must stay after a career is deleted.
 CREATE TABLE IF NOT EXISTS `career_audit` (
   `audit_id` INT NOT NULL AUTO_INCREMENT,
@@ -65,18 +65,18 @@ CREATE TABLE IF NOT EXISTS `career_audit` (
 -- =====================================================================
 -- 2. INDEXES on existing tables (#48)
 -- =====================================================================
--- [ashasuborna] Speeds up the skill-matching JOINs (career_skills.skill_name = student_skills.skill_name)
+-- Speeds up the skill-matching JOINs (career_skills.skill_name = student_skills.skill_name)
 CREATE INDEX IF NOT EXISTS `idx_career_skills_name` ON `career_skills` (`skill_name`);
--- [ashasuborna] Composite index for the Careers page filters (category + demand)
+-- Composite index for the Careers page filters (category + demand)
 CREATE INDEX IF NOT EXISTS `idx_careers_category_demand` ON `careers` (`category`, `demand_level`);
--- [ashasuborna] Activity Log lookups by user
+-- Activity Log lookups by user
 CREATE INDEX IF NOT EXISTS `idx_activity_log_user` ON `activity_log` (`user_id`);
 
 -- =====================================================================
 -- 3. VIEWS (#49)
 -- =====================================================================
 
--- [ashasuborna] Career overview: LEFT JOIN + GROUP BY + correlated subquery
+-- Career overview: LEFT JOIN + GROUP BY + correlated subquery
 CREATE OR REPLACE VIEW `v_career_overview` AS
 SELECT c.career_id,
        c.career_name,
@@ -88,7 +88,7 @@ FROM careers c
 LEFT JOIN career_skills cs ON cs.career_id = c.career_id
 GROUP BY c.career_id, c.career_name, c.category, c.demand_level;
 
--- [ashasuborna] Skill match of every student against every career: CROSS JOIN + LEFT JOIN + aggregates
+-- Skill match of every student against every career: CROSS JOIN + LEFT JOIN + aggregates
 CREATE OR REPLACE VIEW `v_student_career_match` AS
 SELECT u.user_id,
        u.name AS student_name,
@@ -104,7 +104,7 @@ LEFT JOIN student_skills ss ON ss.user_id = u.user_id AND ss.skill_name = cs.ski
 WHERE u.role = 'student'
 GROUP BY u.user_id, u.name, c.career_id, c.career_name;
 
--- [ashasuborna] Most needed skills: GROUP BY + HAVING-ready counts + scalar subquery
+-- Most needed skills: GROUP BY + HAVING-ready counts + scalar subquery
 CREATE OR REPLACE VIEW `v_skill_demand` AS
 SELECT cs.skill_name,
        COUNT(DISTINCT cs.career_id) AS careers_needing,
@@ -113,7 +113,7 @@ FROM career_skills cs
 WHERE cs.skill_name IS NOT NULL AND cs.skill_name <> ''
 GROUP BY cs.skill_name;
 
--- [ashasuborna] Login security summary per email: conditional aggregates + CASE (5 fails / 15 min = locked)
+-- Login security summary per email: conditional aggregates + CASE (5 fails / 15 min = locked)
 CREATE OR REPLACE VIEW `v_login_security` AS
 SELECT la.email,
        COUNT(*) AS total_attempts,
@@ -129,7 +129,7 @@ GROUP BY la.email;
 -- =====================================================================
 -- 4. STORED FUNCTION (#50)
 -- =====================================================================
--- [ashasuborna] Returns a student's match % (0-100) for one career
+-- Returns a student's match % (0-100) for one career
 DROP FUNCTION IF EXISTS `fn_skill_match_percent`;
 DELIMITER $$
 CREATE FUNCTION `fn_skill_match_percent`(p_user_id INT, p_career_id INT)
@@ -154,7 +154,7 @@ DELIMITER ;
 -- 5. STORED PROCEDURES (#51)
 -- =====================================================================
 
--- [ashasuborna] Missing skills of a student for a career: NOT EXISTS subquery
+-- Missing skills of a student for a career: NOT EXISTS subquery
 DROP PROCEDURE IF EXISTS `sp_student_skill_gap`;
 DELIMITER $$
 CREATE PROCEDURE `sp_student_skill_gap`(IN p_user_id INT, IN p_career_id INT)
@@ -169,7 +169,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] Best matching careers for a student, read from the v_student_career_match view
+-- Best matching careers for a student, read from the v_student_career_match view
 DROP PROCEDURE IF EXISTS `sp_top_matching_careers`;
 DELIMITER $$
 CREATE PROCEDURE `sp_top_matching_careers`(IN p_user_id INT, IN p_limit INT)
@@ -185,7 +185,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] Careers per category with a grand total row: GROUP BY ... WITH ROLLUP
+-- Careers per category with a grand total row: GROUP BY ... WITH ROLLUP
 DROP PROCEDURE IF EXISTS `sp_category_report`;
 DELIMITER $$
 CREATE PROCEDURE `sp_category_report`()
@@ -201,7 +201,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] Unlock a login inside a TRANSACTION: delete failed attempts + write the log, or roll back both
+-- Unlock a login inside a TRANSACTION: delete failed attempts + write the log, or roll back both
 DROP PROCEDURE IF EXISTS `sp_unlock_login`;
 DELIMITER $$
 CREATE PROCEDURE `sp_unlock_login`(IN p_email VARCHAR(150), IN p_admin VARCHAR(100), OUT p_removed INT)
@@ -227,7 +227,7 @@ DELIMITER ;
 -- 6. TRIGGERS (#52)
 -- =====================================================================
 
--- [ashasuborna] BEFORE INSERT: trims the skill name and rejects a blank one with SIGNAL
+-- BEFORE INSERT: trims the skill name and rejects a blank one with SIGNAL
 DROP TRIGGER IF EXISTS `trg_student_skills_bi`;
 DELIMITER $$
 CREATE TRIGGER `trg_student_skills_bi` BEFORE INSERT ON `student_skills`
@@ -240,7 +240,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] AFTER INSERT/UPDATE/DELETE on careers: write the change into career_audit
+-- AFTER INSERT/UPDATE/DELETE on careers: write the change into career_audit
 DROP TRIGGER IF EXISTS `trg_careers_ai`;
 DELIMITER $$
 CREATE TRIGGER `trg_careers_ai` AFTER INSERT ON `careers`
@@ -274,7 +274,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] AFTER INSERT on saved_careers: adds an Activity Log entry automatically
+-- AFTER INSERT on saved_careers: adds an Activity Log entry automatically
 DROP TRIGGER IF EXISTS `trg_saved_careers_ai`;
 DELIMITER $$
 CREATE TRIGGER `trg_saved_careers_ai` AFTER INSERT ON `saved_careers`
@@ -291,7 +291,7 @@ DELIMITER ;
 -- 7. LEARNING PLAN, CAREER COMPARE, STUDENT INSIGHTS (#57-#60)
 -- =====================================================================
 
--- [ashasuborna] Learning goals: one row per skill a student plans to learn (#57)
+-- Learning goals: one row per skill a student plans to learn
 -- Two FKs (users, careers), UNIQUE(user_id, skill_name), ENUM status, CHECK keeps completed_at consistent.
 CREATE TABLE IF NOT EXISTS `skill_goals` (
   `goal_id` INT NOT NULL AUTO_INCREMENT,
@@ -313,7 +313,7 @@ CREATE TABLE IF NOT EXISTS `skill_goals` (
   CONSTRAINT `chk_goal_completed` CHECK (`status` = 'done' OR `completed_at` IS NULL)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- [ashasuborna] Goal progress per student and career: conditional aggregates (#58)
+-- Goal progress per student and career: conditional aggregates
 CREATE OR REPLACE VIEW `v_goal_progress` AS
 SELECT g.user_id,
        g.career_id,
@@ -328,7 +328,7 @@ FROM skill_goals g
 JOIN careers c ON c.career_id = g.career_id
 GROUP BY g.user_id, g.career_id, c.career_name;
 
--- [ashasuborna] One row per student for the admin Student Insights page: LEFT JOINs to derived tables + scalar subqueries (#60)
+-- One row per student for the admin Student Insights page: LEFT JOINs to derived tables + scalar subqueries
 CREATE OR REPLACE VIEW `v_student_leaderboard` AS
 SELECT u.user_id,
        u.name,
@@ -346,7 +346,7 @@ LEFT JOIN (SELECT user_id, COUNT(*) AS saved FROM saved_careers GROUP BY user_id
 LEFT JOIN (SELECT user_id, SUM(status = 'done') AS goals_done, COUNT(*) AS goals_total FROM skill_goals GROUP BY user_id) gl ON gl.user_id = u.user_id
 WHERE u.role = 'student';
 
--- [ashasuborna] Creates goals from the missing skills: INSERT ... SELECT with NOT EXISTS, OUT parameter (#57)
+-- Creates goals from the missing skills: INSERT ... SELECT with NOT EXISTS, OUT parameter
 DROP PROCEDURE IF EXISTS `sp_plan_goals`;
 DELIMITER $$
 CREATE PROCEDURE `sp_plan_goals`(IN p_user_id INT, IN p_career_id INT, IN p_weeks INT, OUT p_added INT)
@@ -363,7 +363,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] Side-by-side skills of two careers. MariaDB has no FULL OUTER JOIN, so it is built
+-- Side-by-side skills of two careers. MariaDB has no FULL OUTER JOIN, so it is built
 -- from LEFT JOIN UNION RIGHT-side LEFT JOIN; a self-join of career_skills finds the shared skills (#59)
 DROP PROCEDURE IF EXISTS `sp_compare_careers`;
 DELIMITER $$
@@ -390,7 +390,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] BEFORE UPDATE: stamps completed_at when a goal becomes done, clears it otherwise (#57)
+-- BEFORE UPDATE: stamps completed_at when a goal becomes done, clears it otherwise
 DROP TRIGGER IF EXISTS `trg_skill_goals_bu`;
 DELIMITER $$
 CREATE TRIGGER `trg_skill_goals_bu` BEFORE UPDATE ON `skill_goals`
@@ -404,7 +404,7 @@ BEGIN
 END$$
 DELIMITER ;
 
--- [ashasuborna] AFTER UPDATE: a finished goal is added to the student's skill profile automatically (#57)
+-- AFTER UPDATE: a finished goal is added to the student's skill profile automatically
 DROP TRIGGER IF EXISTS `trg_skill_goals_au`;
 DELIMITER $$
 CREATE TRIGGER `trg_skill_goals_au` AFTER UPDATE ON `skill_goals`

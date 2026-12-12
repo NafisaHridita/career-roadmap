@@ -1,15 +1,15 @@
 <?php
-// [ashasuborna] My Learning Plan: goal board (To do / Doing / Done) built from the missing skills (#57, #58)
+// My Learning Plan: goal board (To do / Doing / Done) built from the missing skills
 // Uses the skill_goals table, sp_plan_goals (INSERT ... SELECT ... NOT EXISTS), the v_goal_progress view,
 // and two triggers: completed_at is stamped automatically, and a finished goal joins the skill profile.
 session_start();
 require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../includes/admin_tools.php';
-require_once __DIR__ . '/../includes/suborna_db.php';
+require_once __DIR__ . '/../includes/advanced_db.php';
 careerPageRequireStudent();
 
 $userId = (int)$_SESSION['user_id'];
-$ready = ensureCareerTables($conn) && subornaDbReady($conn);
+$ready = ensureCareerTables($conn) && advancedDbReady($conn);
 $statuses = ['todo' => 'To do', 'doing' => 'Doing', 'done' => 'Done'];
 $self = 'learning_plan.php';
 
@@ -21,7 +21,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'plan') {
             $careerId = (int)requestText($_POST, 'career_id');
             $weeks = max(1, min(52, (int)requestText($_POST, 'weeks')));
-            subornaQuery($conn, 'CALL sp_plan_goals(?, ?, ?, @added)', 'iii', $userId, $careerId, $weeks);
+            advancedQuery($conn, 'CALL sp_plan_goals(?, ?, ?, @added)', 'iii', $userId, $careerId, $weeks);
             $added = (int)($conn->query('SELECT @added')->fetch_row()[0] ?? 0);
             if ($added) logActivity($conn, 'skill_profile', "Created {$added} learning goal(s)");
             $msg = $added ? "{$added} goal(s) added from your missing skills." : 'No new goals: you already have or plan every skill of that career.';
@@ -60,10 +60,10 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
 $careers = $progress = $goals = [];
 $suggested = 0;
 if ($ready) {
-    $careers = subornaQuery($conn, 'SELECT career_id, career_name, fn_skill_match_percent(?, career_id) AS match_percent FROM careers ORDER BY match_percent DESC, career_name', 'i', $userId);
+    $careers = advancedQuery($conn, 'SELECT career_id, career_name, fn_skill_match_percent(?, career_id) AS match_percent FROM careers ORDER BY match_percent DESC, career_name', 'i', $userId);
     $suggested = (int)($careers[0]['career_id'] ?? 0);
-    $progress = subornaQuery($conn, 'SELECT * FROM v_goal_progress WHERE user_id = ? ORDER BY percent_done DESC, career_name', 'i', $userId);
-    $goals = subornaQuery($conn, "SELECT g.goal_id, g.skill_name, g.status, g.target_date, g.completed_at, c.career_name,
+    $progress = advancedQuery($conn, 'SELECT * FROM v_goal_progress WHERE user_id = ? ORDER BY percent_done DESC, career_name', 'i', $userId);
+    $goals = advancedQuery($conn, "SELECT g.goal_id, g.skill_name, g.status, g.target_date, g.completed_at, c.career_name,
                                          DATEDIFF(g.target_date, CURDATE()) AS days_left
                                   FROM skill_goals g JOIN careers c ON c.career_id = g.career_id
                                   WHERE g.user_id = ?

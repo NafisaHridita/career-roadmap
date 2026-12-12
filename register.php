@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         </section>
     </main>
     <script>const togglePassword=document.getElementById('togglePassword');if(togglePassword)togglePassword.addEventListener('click',function(){const input=document.getElementById('password'),showing=input.type==='password';input.type=showing?'text':'password';this.textContent=showing?'Hide':'Show';});</script>
-    <?php /* [ashasuborna] Password strength meter: scores length, upper/lower case, numbers and symbols (#3) */ ?>
+    <?php /* Password strength meter: scores length, upper/lower case, numbers and symbols */ ?>
     <script>
     (function () {
         const pass = document.getElementById('password'), fill = document.getElementById('strengthFill'), text = document.getElementById('strengthText');

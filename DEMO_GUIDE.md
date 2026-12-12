@@ -1,8 +1,8 @@
 # Career Roadmap: Demo and Test Guide
 
-Follow these steps in order. Part A is a one-time setup, Part B starts the app, Part C is Suborna's demo script, Part D is the full project demo, Part E lists the checks to tick off and Part F walks through all 43 of Suborna's features one by one with code references.
+Follow these steps in order. Part A is a one-time setup, Part B starts the app, Part C is the admin, career and database demo script, Part D is the full project demo, Part E lists the checks to tick off and Part F walks through 43 features one by one with code references.
 
-Team: **Hridita**, **Joynab** and **Suborna**. Suborna's files: `register.php`, `login.php`, `admin/careers.php`, `admin/recommendations.php`, `database.sql` and this guide.
+Files covered in Part C: `register.php`, `login.php`, `admin/careers.php`, `admin/recommendations.php`, `database.sql` and this guide.
 
 ---
 
@@ -17,7 +17,7 @@ Team: **Hridita**, **Joynab** and **Suborna**. Suborna's files: `register.php`, 
 
    Importing again is safe and keeps existing data.
 3. **Database connection:** `config/db.php` already exists on this computer. On a new computer, copy `config/db.example.php` to `config/db.php`.
-4. **Create your admin account and sample data.** Open a terminal in the project folder (`C:\Users\Asha\career-roadmap`) and run:
+4. **Create your admin account and sample data.** Open a terminal in the project folder (the folder you cloned or copied) and run:
 
    ```
    C:\xampp\php\php.exe tools\setup.php
@@ -50,7 +50,7 @@ Team: **Hridita**, **Joynab** and **Suborna**. Suborna's files: `register.php`, 
 
 ---
 
-## Part C: Suborna's demo (about 10 minutes)
+## Part C: Admin, career and database demo (about 10 minutes)
 
 Use your own test accounts: the admin you created with `tools\setup.php` and a student you register with an email you can open. Do not write real passwords in this file.
 
@@ -101,7 +101,7 @@ Say first: *"My part is login security (lockout, activity log), Career Managemen
 - Say: *"Importing creates the database schema, and importing again keeps existing records."*
 
 ### C6. Show the README (30 s)
-- Open `README.md` → **11. Contributions by Suborna**: my files, what I implemented and how to check it.
+- Open `README.md` and [DATABASE_ADVANCED.md](DATABASE_ADVANCED.md): the files, what each feature does and how to check it.
 
 ---
 
@@ -148,7 +148,7 @@ Say first: *"My part is login security (lockout, activity log), Career Managemen
 
 ## Part E: Test checklist
 
-Tick each one before the demo. Tests 1 to 12 are Suborna's part.
+Tick each one before the demo. Tests 1 to 12 cover Part C.
 
 | # | Test | How | Expected result |
 |---|------|-----|-----------------|
@@ -184,9 +184,9 @@ Tick each one before the demo. Tests 1 to 12 are Suborna's part.
 
 ---
 
-## Part F: Step-by-step test of all 43 features (Suborna)
+## Part F: Step-by-step test of 43 features
 
-The numbers match **README → 11.0 Complete feature list**. For each feature: what to do, what you should see, and where the code is (open in VS Code with `Ctrl+P` for the file and `Ctrl+G` for the line).
+For each feature: what to do, what you should see, and where the code is (open in VS Code with `Ctrl+P` for the file and `Ctrl+G` for the line).
 
 **Before you start**
 - App: http://127.0.0.1:8080 (Part B). Keep VS Code open beside the browser.
@@ -378,7 +378,7 @@ The numbers match **README → 11.0 Complete feature list**. For each feature: w
 ### Documentation
 
 **42. README**
-- Steps: Open `README.md` → sections 6 (setup), 10 (How It Works), 11 (Contributions by Suborna).
+- Steps: Open `README.md` → the setup and How It Works sections.
 
 **43. Demo guide**
 - Steps: Open this file: Part C (demo script), Part E (30 tests), Part F (this list).

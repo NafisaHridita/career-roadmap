@@ -1,5 +1,5 @@
 <?php
-// [ashasuborna] Admin tools: activity log, login lockout, and the extra columns used by
+// Admin tools: activity log, login lockout, and the extra columns used by
 // Career Management (category, demand level) and the Reports page (users.created_at).
 require_once __DIR__ . '/module_helpers.php';
 
@@ -10,13 +10,13 @@ const CAREER_CATEGORIES = ['Technology', 'Data & Analytics', 'Design & Creative'
 const CAREER_DEMAND_LEVELS = ['High', 'Medium', 'Low'];
 
 // Creates the tables and columns once per request. Additive only: existing data is kept.
-// [ashasuborna] Creates login_attempts, activity_log and new columns on older databases (#38, #39)
+// Creates login_attempts, activity_log and new columns on older databases
 function ensureAdminToolTables(mysqli $conn): bool
 {
     static $ready = null;
     if ($ready !== null) return $ready;
 
-    // [ashasuborna] mysqli throws exceptions on errors (PHP 8.1+), so a database problem is caught
+    // mysqli throws exceptions on errors (PHP 8.1+), so a database problem is caught
     // here and the page keeps working without these extras instead of showing a fatal error.
     try {
     $ok = (bool)$conn->query("CREATE TABLE IF NOT EXISTS login_attempts (
@@ -57,7 +57,7 @@ function ensureAdminToolTables(mysqli $conn): bool
     return $ready = $ok;
 }
 
-// [ashasuborna] Runs a database step and returns $fallback if it throws, so logging and
+// Runs a database step and returns $fallback if it throws, so logging and
 // lockout bookkeeping can never break the page that called them.
 function adminToolsSafely(callable $step, $fallback)
 {
@@ -69,7 +69,7 @@ function adminToolsSafely(callable $step, $fallback)
     }
 }
 
-// [ashasuborna] Reads a form or URL value as text. A value sent as a list (for example ?q[]=x)
+// Reads a form or URL value as text. A value sent as a list (for example ?q[]=x)
 // becomes '' instead of causing warnings or a fatal TypeError.
 function requestText(array $source, string $key): string
 {
@@ -83,7 +83,7 @@ function adminToolsClientIp(): string
 }
 
 // Records who did what. Failing to log never breaks the page that called it.
-// [ashasuborna] Activity log writer (#23)
+// Activity log writer
 function logActivity(mysqli $conn, string $action, string $details = '', ?int $userId = null, ?string $userName = null): void
 {
     if (!ensureAdminToolTables($conn)) return;
@@ -102,7 +102,7 @@ function logActivity(mysqli $conn, string $action, string $details = '', ?int $u
 
 // Failed logins for this email from this computer in the last LOGIN_LOCK_MINUTES.
 // Returns ['locked' => bool, 'failures' => int, 'remaining' => int, 'minutes' => int].
-// [ashasuborna] Login lockout check (#6)
+// Login lockout check
 function loginLockStatus(mysqli $conn, string $email): array
 {
     $status = ['locked' => false, 'failures' => 0, 'remaining' => LOGIN_MAX_FAILURES, 'minutes' => 0];
@@ -154,7 +154,7 @@ function recordLoginAttempt(mysqli $conn, string $email, bool $success): void
 }
 
 // Emails locked right now (any computer), for the admin "Locked logins" list.
-// [ashasuborna] Locked logins list and unlock (#23)
+// Locked logins list and unlock
 function lockedLogins(mysqli $conn): array
 {
     if (!ensureAdminToolTables($conn)) return [];
@@ -176,12 +176,12 @@ function unlockLogin(mysqli $conn, string $email): int
 {
     if (!ensureAdminToolTables($conn)) return 0;
     $email = strtolower(trim($email));
-    // [ashasuborna] Unlock runs the sp_unlock_login stored procedure: DELETE + activity log in one transaction (#51)
-    require_once __DIR__ . '/suborna_db.php';
-    if (subornaDbReady($conn)) {
+    // Unlock runs the sp_unlock_login stored procedure: DELETE + activity log in one transaction
+    require_once __DIR__ . '/advanced_db.php';
+    if (advancedDbReady($conn)) {
         $count = adminToolsSafely(function () use ($conn, $email) {
             $admin = (string)($_SESSION['name'] ?? 'Admin');
-            subornaQuery($conn, 'CALL sp_unlock_login(?, ?, @removed)', 'ss', $email, $admin);
+            advancedQuery($conn, 'CALL sp_unlock_login(?, ?, @removed)', 'ss', $email, $admin);
             return (int)($conn->query('SELECT @removed')->fetch_row()[0] ?? 0);
         }, null);
         if ($count !== null) return $count;
@@ -199,7 +199,7 @@ function unlockLogin(mysqli $conn, string $email): int
     return $count;
 }
 
-// [ashasuborna] Shared top navigation for the admin tool pages (#25).
+// Shared top navigation for the admin tool pages.
 function adminToolsNav(string $active): string
 {
     $links = ['careers.php' => 'Careers', 'recommendations.php' => 'AI Recommendations', 'reports.php' => 'Reports', 'activity.php' => 'Activity log', 'student_insights.php' => 'Student Insights', 'database_lab.php' => 'DB Lab'];

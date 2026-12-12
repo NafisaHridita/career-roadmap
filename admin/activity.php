@@ -1,5 +1,5 @@
 <?php
-// [ashasuborna] Activity Log with filters, search and login unlock (#23)
+// Activity Log with filters, search and login unlock
 session_start();
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header('Location: ../login.php'); exit(); }
 require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php';
@@ -9,7 +9,7 @@ if (!ensureAdminToolTables($conn)) $error='Could not prepare the activity log. C
 // Unlock a login that was locked after too many wrong passwords.
 if (!$error && $_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['unlock_email'])) {
     $email=requestText($_POST,'unlock_email');
-    // [ashasuborna] unlockLogin() calls sp_unlock_login, which also writes the log entry (#51)
+    // unlockLogin() calls sp_unlock_login, which also writes the log entry
     if ($email!=='' && unlockLogin($conn,$email)>0) {
         header('Location: activity.php?unlocked='.urlencode($email)); exit();
     }

@@ -1,4 +1,4 @@
-# [ashasuborna] Automated check: every PHP file must parse without syntax errors.
+# Automated check: every PHP file must parse without syntax errors.
 # Runs on every push and pull request, so a PR shows a pass/fail check before merging.
 name: PHP syntax check
 

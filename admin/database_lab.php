@@ -1,12 +1,12 @@
 <?php
-// [ashasuborna] DB Lab: shows and runs the database objects of database_suborna.sql (#55)
+// DB Lab: shows and runs the database objects of database_advanced.sql
 // ER diagram, keys and constraints, indexes with EXPLAIN, views, stored function and procedures,
 // triggers with the career_audit history, a transaction demo and the normalization notes.
 session_start();
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header('Location: ../login.php'); exit(); }
-require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php'; require_once '../includes/suborna_db.php';
+require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php'; require_once '../includes/advanced_db.php';
 ensureAdminToolTables($conn);
-$ready = subornaDbReady($conn);
+$ready = advancedDbReady($conn);
 $message = ''; $error = ''; $demo = [];
 function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 
@@ -14,10 +14,10 @@ function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = requestText($_POST, 'action');
     if ($action === 'reinstall') {
-        $errors = subornaDbInstall($conn);
+        $errors = advancedDbInstall($conn);
         $ready = !$errors;
         if ($errors) $error = 'Reinstall finished with errors: ' . implode(' | ', $errors);
-        else $message = 'database_suborna.sql ran again: ' . count(subornaDbStatements()) . ' statements, no errors.';
+        else $message = 'database_advanced.sql ran again: ' . count(advancedDbStatements()) . ' statements, no errors.';
     } elseif ($action === 'trigger_test' && $ready) {
         // A blank skill must be stopped by the BEFORE INSERT trigger; the transaction is rolled back either way.
         $conn->begin_transaction();
@@ -47,16 +47,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ---- Inputs for the procedure demos ----
-$students = $ready ? subornaQuery($conn, "SELECT u.user_id, u.name, COUNT(ss.student_skill_id) AS skills FROM users u LEFT JOIN student_skills ss ON ss.user_id = u.user_id WHERE u.role = 'student' GROUP BY u.user_id, u.name ORDER BY skills DESC, u.name") : [];
-$careers = $ready ? subornaQuery($conn, 'SELECT career_id, career_name FROM careers ORDER BY career_name') : [];
+$students = $ready ? advancedQuery($conn, "SELECT u.user_id, u.name, COUNT(ss.student_skill_id) AS skills FROM users u LEFT JOIN student_skills ss ON ss.user_id = u.user_id WHERE u.role = 'student' GROUP BY u.user_id, u.name ORDER BY skills DESC, u.name") : [];
+$careers = $ready ? advancedQuery($conn, 'SELECT career_id, career_name FROM careers ORDER BY career_name') : [];
 $sid = (int)(filter_input(INPUT_GET, 'student', FILTER_VALIDATE_INT) ?: ($students[0]['user_id'] ?? 0));
 // Default career: the selected student's best match, so the demo opens on a meaningful result.
-$bestCareer = ($ready && $sid) ? (subornaQuery($conn, 'SELECT career_id FROM v_student_career_match WHERE user_id = ? ORDER BY match_percent DESC, career_name LIMIT 1', 'i', $sid)[0]['career_id'] ?? 0) : 0;
+$bestCareer = ($ready && $sid) ? (advancedQuery($conn, 'SELECT career_id FROM v_student_career_match WHERE user_id = ? ORDER BY match_percent DESC, career_name LIMIT 1', 'i', $sid)[0]['career_id'] ?? 0) : 0;
 $cid = (int)(filter_input(INPUT_GET, 'career', FILTER_VALIDATE_INT) ?: ($bestCareer ?: ($careers[0]['career_id'] ?? 0)));
 
 $myTables = ['student_skills', 'saved_careers', 'skill_goals', 'career_audit', 'login_attempts', 'activity_log'];
 $related = array_merge($myTables, ['careers', 'career_skills', 'users']);
-$status = subornaDbStatus($conn);
+$status = advancedDbStatus($conn);
 
 $inList = static fn(array $names) => "'" . implode("','", array_map([$conn, 'real_escape_string'], $names)) . "'";
 $safe = static function (callable $fn) { try { return $fn(); } catch (Throwable $e) { return [['error' => $e->getMessage()]]; } };
@@ -64,7 +64,7 @@ $safe = static function (callable $fn) { try { return $fn(); } catch (Throwable 
 if ($ready) {
     $rowCounts = [];
     foreach ($myTables as $t) $rowCounts[$t] = (int)$conn->query("SELECT COUNT(*) FROM `$t`")->fetch_row()[0];
-    $constraints = $safe(fn() => subornaQuery($conn, "SELECT tc.TABLE_NAME AS `table`, tc.CONSTRAINT_NAME AS name, tc.CONSTRAINT_TYPE AS type,
+    $constraints = $safe(fn() => advancedQuery($conn, "SELECT tc.TABLE_NAME AS `table`, tc.CONSTRAINT_NAME AS name, tc.CONSTRAINT_TYPE AS type,
             GROUP_CONCAT(k.COLUMN_NAME ORDER BY k.ORDINAL_POSITION) AS columns,
             MAX(CONCAT(k.REFERENCED_TABLE_NAME, '(', k.REFERENCED_COLUMN_NAME, ')')) AS `references`,
             MAX(rc.DELETE_RULE) AS on_delete
@@ -74,24 +74,24 @@ if ($ready) {
         WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME IN (" . $inList($myTables) . ")
         GROUP BY tc.TABLE_NAME, tc.CONSTRAINT_NAME, tc.CONSTRAINT_TYPE
         ORDER BY FIELD(tc.TABLE_NAME, " . $inList($myTables) . "), FIELD(tc.CONSTRAINT_TYPE, 'PRIMARY KEY', 'UNIQUE', 'FOREIGN KEY', 'CHECK')"));
-    $checks = $safe(fn() => subornaQuery($conn, "SELECT TABLE_NAME AS `table`, CONSTRAINT_NAME AS name, CHECK_CLAUSE AS rule FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME IN (" . $inList($myTables) . ")"));
-    $indexes = $safe(fn() => subornaQuery($conn, "SELECT TABLE_NAME AS `table`, INDEX_NAME AS `index`, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS columns,
+    $checks = $safe(fn() => advancedQuery($conn, "SELECT TABLE_NAME AS `table`, CONSTRAINT_NAME AS name, CHECK_CLAUSE AS rule FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME IN (" . $inList($myTables) . ")"));
+    $indexes = $safe(fn() => advancedQuery($conn, "SELECT TABLE_NAME AS `table`, INDEX_NAME AS `index`, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS columns,
             IF(MIN(NON_UNIQUE) = 0, 'UNIQUE', 'NON-UNIQUE') AS kind, MAX(INDEX_TYPE) AS type
         FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (" . $inList($related) . ")
         GROUP BY TABLE_NAME, INDEX_NAME ORDER BY FIELD(TABLE_NAME, " . $inList($related) . "), INDEX_NAME = 'PRIMARY' DESC, INDEX_NAME"));
     $explainSkill = (string)($conn->query("SELECT skill_name FROM career_skills WHERE skill_name <> '' ORDER BY career_skill_id LIMIT 1")->fetch_row()[0] ?? 'SQL');
-    $explainWith = $safe(fn() => subornaQuery($conn, 'EXPLAIN SELECT career_id FROM career_skills WHERE skill_name = ?', 's', $explainSkill));
-    $explainWithout = $safe(fn() => subornaQuery($conn, 'EXPLAIN SELECT career_id FROM career_skills IGNORE INDEX (idx_career_skills_name) WHERE skill_name = ?', 's', $explainSkill));
-    $viewDefs = $safe(fn() => subornaQuery($conn, 'SELECT TABLE_NAME AS name, VIEW_DEFINITION AS definition FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' . $inList(SUBORNA_VIEWS) . ')'));
+    $explainWith = $safe(fn() => advancedQuery($conn, 'EXPLAIN SELECT career_id FROM career_skills WHERE skill_name = ?', 's', $explainSkill));
+    $explainWithout = $safe(fn() => advancedQuery($conn, 'EXPLAIN SELECT career_id FROM career_skills IGNORE INDEX (idx_career_skills_name) WHERE skill_name = ?', 's', $explainSkill));
+    $viewDefs = $safe(fn() => advancedQuery($conn, 'SELECT TABLE_NAME AS name, VIEW_DEFINITION AS definition FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' . $inList(ADVANCED_VIEWS) . ')'));
     $viewDefs = array_column($viewDefs, 'definition', 'name');
     $viewRows = [
-        'v_career_overview' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_career_overview ORDER BY times_saved DESC, skill_count DESC LIMIT 10')),
-        'v_student_career_match' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_student_career_match WHERE user_id = ? ORDER BY match_percent DESC LIMIT 10', 'i', $sid)),
-        'v_skill_demand' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_skill_demand ORDER BY careers_needing DESC, students_having DESC LIMIT 10')),
-        'v_login_security' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_login_security ORDER BY recent_failed DESC, last_attempt DESC LIMIT 10')),
-        // [ashasuborna] Learning plan and Student Insights views (#58, #60)
-        'v_goal_progress' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_goal_progress ORDER BY percent_done DESC LIMIT 10')),
-        'v_student_leaderboard' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_student_leaderboard ORDER BY progress_score DESC LIMIT 10')),
+        'v_career_overview' => $safe(fn() => advancedQuery($conn, 'SELECT * FROM v_career_overview ORDER BY times_saved DESC, skill_count DESC LIMIT 10')),
+        'v_student_career_match' => $safe(fn() => advancedQuery($conn, 'SELECT * FROM v_student_career_match WHERE user_id = ? ORDER BY match_percent DESC LIMIT 10', 'i', $sid)),
+        'v_skill_demand' => $safe(fn() => advancedQuery($conn, 'SELECT * FROM v_skill_demand ORDER BY careers_needing DESC, students_having DESC LIMIT 10')),
+        'v_login_security' => $safe(fn() => advancedQuery($conn, 'SELECT * FROM v_login_security ORDER BY recent_failed DESC, last_attempt DESC LIMIT 10')),
+        // Learning plan and Student Insights views
+        'v_goal_progress' => $safe(fn() => advancedQuery($conn, 'SELECT * FROM v_goal_progress ORDER BY percent_done DESC LIMIT 10')),
+        'v_student_leaderboard' => $safe(fn() => advancedQuery($conn, 'SELECT * FROM v_student_leaderboard ORDER BY progress_score DESC LIMIT 10')),
     ];
     $viewSql = [
         'v_career_overview' => 'SELECT * FROM v_career_overview ORDER BY times_saved DESC, skill_count DESC LIMIT 10;',
@@ -101,19 +101,19 @@ if ($ready) {
         'v_goal_progress' => 'SELECT * FROM v_goal_progress ORDER BY percent_done DESC LIMIT 10;',
         'v_student_leaderboard' => 'SELECT * FROM v_student_leaderboard ORDER BY progress_score DESC LIMIT 10;',
     ];
-    $routineDefs = $safe(fn() => subornaQuery($conn, 'SELECT ROUTINE_NAME AS name, ROUTINE_TYPE AS type, ROUTINE_DEFINITION AS definition FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME IN (' . $inList(SUBORNA_ROUTINES) . ')'));
+    $routineDefs = $safe(fn() => advancedQuery($conn, 'SELECT ROUTINE_NAME AS name, ROUTINE_TYPE AS type, ROUTINE_DEFINITION AS definition FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME IN (' . $inList(ADVANCED_ROUTINES) . ')'));
     $routineDefs = array_column($routineDefs, null, 'name');
-    // [ashasuborna] Second career for sp_compare_careers: the first one that is not $cid (#59)
+    // Second career for sp_compare_careers: the first one that is not $cid
     $cid2 = 0; foreach ($careers as $c) { if ((int)$c['career_id'] !== $cid) { $cid2 = (int)$c['career_id']; break; } }
     $calls = [
-        ["SELECT fn_skill_match_percent({$sid}, {$cid}) AS match_percent;", $safe(fn() => subornaQuery($conn, 'SELECT fn_skill_match_percent(?, ?) AS match_percent', 'ii', $sid, $cid)), 'fn_skill_match_percent', 'Stored function: one number, usable inside any SELECT.'],
-        ["CALL sp_student_skill_gap({$sid}, {$cid});", $safe(fn() => subornaQuery($conn, 'CALL sp_student_skill_gap(?, ?)', 'ii', $sid, $cid)), 'sp_student_skill_gap', 'Missing skills with a NOT EXISTS subquery.'],
-        ["CALL sp_top_matching_careers({$sid}, 5);", $safe(fn() => subornaQuery($conn, 'CALL sp_top_matching_careers(?, 5)', 'i', $sid)), 'sp_top_matching_careers', 'Reads the v_student_career_match view; EXISTS subquery marks saved careers.'],
-        ['CALL sp_category_report();', $safe(fn() => subornaQuery($conn, 'CALL sp_category_report()')), 'sp_category_report', 'GROUP BY ... WITH ROLLUP adds the grand total row.'],
-        ["CALL sp_compare_careers({$sid}, {$cid}, {$cid2});", $safe(fn() => subornaQuery($conn, 'CALL sp_compare_careers(?, ?, ?)', 'iii', $sid, $cid, $cid2)), 'sp_compare_careers', 'FULL OUTER JOIN made from LEFT JOIN UNION LEFT JOIN, then GROUP BY; used by career/compare.php.'],
+        ["SELECT fn_skill_match_percent({$sid}, {$cid}) AS match_percent;", $safe(fn() => advancedQuery($conn, 'SELECT fn_skill_match_percent(?, ?) AS match_percent', 'ii', $sid, $cid)), 'fn_skill_match_percent', 'Stored function: one number, usable inside any SELECT.'],
+        ["CALL sp_student_skill_gap({$sid}, {$cid});", $safe(fn() => advancedQuery($conn, 'CALL sp_student_skill_gap(?, ?)', 'ii', $sid, $cid)), 'sp_student_skill_gap', 'Missing skills with a NOT EXISTS subquery.'],
+        ["CALL sp_top_matching_careers({$sid}, 5);", $safe(fn() => advancedQuery($conn, 'CALL sp_top_matching_careers(?, 5)', 'i', $sid)), 'sp_top_matching_careers', 'Reads the v_student_career_match view; EXISTS subquery marks saved careers.'],
+        ['CALL sp_category_report();', $safe(fn() => advancedQuery($conn, 'CALL sp_category_report()')), 'sp_category_report', 'GROUP BY ... WITH ROLLUP adds the grand total row.'],
+        ["CALL sp_compare_careers({$sid}, {$cid}, {$cid2});", $safe(fn() => advancedQuery($conn, 'CALL sp_compare_careers(?, ?, ?)', 'iii', $sid, $cid, $cid2)), 'sp_compare_careers', 'FULL OUTER JOIN made from LEFT JOIN UNION LEFT JOIN, then GROUP BY; used by career/compare.php.'],
     ];
-    $triggers = $safe(fn() => subornaQuery($conn, 'SELECT TRIGGER_NAME AS name, ACTION_TIMING AS timing, EVENT_MANIPULATION AS event, EVENT_OBJECT_TABLE AS `table`, ACTION_STATEMENT AS definition FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN (' . $inList(SUBORNA_TRIGGERS) . ') ORDER BY EVENT_OBJECT_TABLE, ACTION_TIMING, EVENT_MANIPULATION'));
-    $audit = $safe(fn() => subornaQuery($conn, 'SELECT audit_id, career_id, action, old_name, new_name, old_demand, new_demand, changed_by, changed_at FROM career_audit ORDER BY audit_id DESC LIMIT 12'));
+    $triggers = $safe(fn() => advancedQuery($conn, 'SELECT TRIGGER_NAME AS name, ACTION_TIMING AS timing, EVENT_MANIPULATION AS event, EVENT_OBJECT_TABLE AS `table`, ACTION_STATEMENT AS definition FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN (' . $inList(ADVANCED_TRIGGERS) . ') ORDER BY EVENT_OBJECT_TABLE, ACTION_TIMING, EVENT_MANIPULATION'));
+    $audit = $safe(fn() => advancedQuery($conn, 'SELECT audit_id, career_id, action, old_name, new_name, old_demand, new_demand, changed_by, changed_at FROM career_audit ORDER BY audit_id DESC LIMIT 12'));
 }
 
 function labTable(array $rows, array $skip = []): string
@@ -148,12 +148,12 @@ details{margin:8px 0}summary{cursor:pointer;color:#7ff0e0}.ok-pill{color:#7ff0b8
 </style></head>
 <body class="neon-app"><a class="admin-home-icon" href="dashboard.php" aria-label="Admin dashboard" title="Admin dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7"/><path d="M5.5 9v11h13V9M9 20v-6h6v6"/></svg></a><a href="../logout.php" style="position:fixed;top:18px;right:22px;background:#5633a3;color:white;padding:10px 16px;border-radius:6px;text-decoration:none;z-index:10">Logout</a>
 <main class="wrap"><?=adminToolsNav('database_lab.php')?>
-<h1>DB Lab <span class="crit">Suborna's database part</span></h1>
-<p class="hint">Every object below lives in <code>database_suborna.sql</code> and runs live on the <code>career_roadmap</code> database.</p>
+<h1>DB Lab <span class="crit">Advanced database module</span></h1>
+<p class="hint">Every object below lives in <code>database_advanced.sql</code> and runs live on the <code>career_roadmap</code> database.</p>
 <?php if($message):?><p class="note ok"><?=e($message)?></p><?php endif;?><?php if($error):?><p class="note err"><?=e($error)?></p><?php endif;?>
 <div class="stats">
-<?php foreach(['tables'=>count(SUBORNA_TABLES),'views'=>count(SUBORNA_VIEWS),'routines'=>count(SUBORNA_ROUTINES),'triggers'=>count(SUBORNA_TRIGGERS)] as $k=>$want):?><span><?=ucfirst($k)?> <strong><?=$status[$k]?>/<?=$want?></strong></span><?php endforeach;?>
-<form method="post" class="inline"><input type="hidden" name="action" value="reinstall"><button type="submit" title="Runs database_suborna.sql again">Reinstall</button></form>
+<?php foreach(['tables'=>count(ADVANCED_TABLES),'views'=>count(ADVANCED_VIEWS),'routines'=>count(ADVANCED_ROUTINES),'triggers'=>count(ADVANCED_TRIGGERS)] as $k=>$want):?><span><?=ucfirst($k)?> <strong><?=$status[$k]?>/<?=$want?></strong></span><?php endforeach;?>
+<form method="post" class="inline"><input type="hidden" name="action" value="reinstall"><button type="submit" title="Runs database_advanced.sql again">Reinstall</button></form>
 </div>
 <nav class="toc" aria-label="Sections"><a href="#er">1 ER diagram</a><a href="#keys">2 Keys &amp; constraints</a><a href="#indexes">3 Indexes</a><a href="#views">4 Views</a><a href="#routines">5 Function &amp; procedures</a><a href="#triggers">6 Triggers</a><a href="#transactions">7 Transactions</a><a href="#normal">8 Normalization</a><a href="#sqlmap">9 SQL map</a></nav>
 <?php if(!$ready):?><p class="note err">The module is not installed yet. Press Reinstall.</p></main></body></html><?php exit(); endif;?>
@@ -268,13 +268,13 @@ details{margin:8px 0}summary{cursor:pointer;color:#7ff0e0}.ok-pill{color:#7ff0b8
 <tr><td>JOIN</td><td>CROSS JOIN + LEFT JOIN (match), JOIN saved_careers ↔ careers</td><td>v_student_career_match, my_skills.php</td></tr>
 <tr><td>Subquery</td><td>NOT EXISTS, EXISTS, correlated COUNT(*)</td><td>sp_student_skill_gap, sp_top_matching_careers, v_career_overview, v_skill_demand</td></tr>
 <tr><td>Aggregate</td><td>COUNT, SUM, ROUND, GROUP BY, WITH ROLLUP, CASE</td><td>v_login_security, sp_category_report, admin/reports.php</td></tr>
-<tr><td>View / Function / Procedure / Trigger</td><td>6 views, 1 function, 6 procedures, 7 triggers</td><td>database_suborna.sql</td></tr>
+<tr><td>View / Function / Procedure / Trigger</td><td>6 views, 1 function, 6 procedures, 7 triggers</td><td>database_advanced.sql</td></tr>
 <tr><td>Window function</td><td>RANK() OVER, NTILE(4) OVER</td><td>admin/student_insights.php</td></tr>
 <tr><td>GROUP BY · HAVING / anti-join</td><td>Most planned skills, students with no skill profile (LEFT JOIN … IS NULL)</td><td>admin/student_insights.php</td></tr>
 <tr><td>FULL OUTER JOIN (emulated)</td><td>LEFT JOIN UNION LEFT JOIN</td><td>sp_compare_careers, career/compare.php</td></tr>
 <tr><td>INSERT … SELECT</td><td>Missing skills → learning goals</td><td>sp_plan_goals, career/learning_plan.php</td></tr>
 <tr><td>Transaction</td><td>START TRANSACTION … COMMIT / ROLLBACK</td><td>sp_unlock_login, admin/careers.php, this page</td></tr>
-<tr><td>Index</td><td>idx_career_skills_name, idx_careers_category_demand, idx_activity_log_user, composite UNIQUE keys</td><td>database_suborna.sql</td></tr>
+<tr><td>Index</td><td>idx_career_skills_name, idx_careers_category_demand, idx_activity_log_user, composite UNIQUE keys</td><td>database_advanced.sql</td></tr>
 </tbody></table>
 </section>
 </main><script src="../assets/page-navigation.js" defer></script></body></html>

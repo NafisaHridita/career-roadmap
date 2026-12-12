@@ -1,12 +1,12 @@
 <?php
-// [ashasuborna] Student Insights: admin view of every student's skills, goals and saved careers (#60)
+// Student Insights: admin view of every student's skills, goals and saved careers
 // Uses the v_student_leaderboard view, window functions (RANK, NTILE), GROUP BY ... HAVING,
 // an anti-join (LEFT JOIN ... IS NULL), v_goal_progress and a per-student drill-down.
 session_start();
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header('Location: ../login.php'); exit(); }
-require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php'; require_once '../includes/suborna_db.php';
+require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php'; require_once '../includes/advanced_db.php';
 ensureAdminToolTables($conn);
-$ready = subornaDbReady($conn);
+$ready = advancedDbReady($conn);
 function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 
 $search = mb_substr(requestText($_GET, 'q'), 0, 80);
@@ -16,31 +16,31 @@ $totals = ['students' => 0, 'with_skills' => 0, 'goals' => 0, 'done' => 0];
 if ($ready) {
     // Ranking with window functions over the view; the search uses a LIKE parameter.
     $like = '%' . $search . '%';
-    $board = subornaQuery($conn, "SELECT RANK() OVER (ORDER BY progress_score DESC, best_match DESC) AS rank_no,
+    $board = advancedQuery($conn, "SELECT RANK() OVER (ORDER BY progress_score DESC, best_match DESC) AS rank_no,
                                          NTILE(4) OVER (ORDER BY progress_score DESC, best_match DESC) AS quartile,
                                          l.*
                                   FROM v_student_leaderboard l
                                   WHERE l.name LIKE ? OR l.email LIKE ?
                                   ORDER BY rank_no, l.name", 'ss', $like, $like);
-    $t = subornaQuery($conn, "SELECT COUNT(*) AS students, SUM(skills > 0) AS with_skills, SUM(goals_total) AS goals, SUM(goals_done) AS done FROM v_student_leaderboard");
+    $t = advancedQuery($conn, "SELECT COUNT(*) AS students, SUM(skills > 0) AS with_skills, SUM(goals_total) AS goals, SUM(goals_done) AS done FROM v_student_leaderboard");
     $totals = array_map('intval', $t[0] ?? $totals);
     // Skills most students are planning to learn: GROUP BY ... HAVING.
-    $planned = subornaQuery($conn, "SELECT skill_name, COUNT(*) AS students, SUM(status = 'done') AS finished
+    $planned = advancedQuery($conn, "SELECT skill_name, COUNT(*) AS students, SUM(status = 'done') AS finished
                                     FROM skill_goals GROUP BY skill_name HAVING COUNT(*) >= 1
                                     ORDER BY students DESC, finished DESC, skill_name LIMIT 8");
     // Students who have not built a skill profile yet: anti-join.
-    $idle = subornaQuery($conn, "SELECT u.user_id, u.name, u.email, u.created_at
+    $idle = advancedQuery($conn, "SELECT u.user_id, u.name, u.email, u.created_at
                                  FROM users u LEFT JOIN student_skills s ON s.user_id = u.user_id
                                  WHERE u.role = 'student' AND s.student_skill_id IS NULL
                                  ORDER BY u.created_at DESC LIMIT 10");
     if ($studentId) {
-        $who = subornaQuery($conn, "SELECT * FROM v_student_leaderboard WHERE user_id = ?", 'i', $studentId);
+        $who = advancedQuery($conn, "SELECT * FROM v_student_leaderboard WHERE user_id = ?", 'i', $studentId);
         if ($who) {
             $detail = [
                 'who' => $who[0],
-                'skills' => subornaQuery($conn, "SELECT skill_name, skill_level, added_at FROM student_skills WHERE user_id = ? ORDER BY skill_name", 'i', $studentId),
-                'goals' => subornaQuery($conn, "SELECT career_name, total_goals, done, percent_done, next_deadline FROM v_goal_progress WHERE user_id = ? ORDER BY percent_done DESC", 'i', $studentId),
-                'top' => subornaQuery($conn, "CALL sp_top_matching_careers(?, 3)", 'i', $studentId),
+                'skills' => advancedQuery($conn, "SELECT skill_name, skill_level, added_at FROM student_skills WHERE user_id = ? ORDER BY skill_name", 'i', $studentId),
+                'goals' => advancedQuery($conn, "SELECT career_name, total_goals, done, percent_done, next_deadline FROM v_goal_progress WHERE user_id = ? ORDER BY percent_done DESC", 'i', $studentId),
+                'top' => advancedQuery($conn, "CALL sp_top_matching_careers(?, 3)", 'i', $studentId),
             ];
         }
     }

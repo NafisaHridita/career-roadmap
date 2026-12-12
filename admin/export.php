@@ -1,6 +1,6 @@
 <?php
 // Downloads admin data as a CSV file that opens in Excel: ?type=careers | recommendations | students
-// [ashasuborna] CSV export: careers, AI results, students; Excel-safe (#17, #21, #24)
+// CSV export: careers, AI results, students; Excel-safe
 session_start();
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header('Location: ../login.php'); exit(); }
 require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php';
@@ -30,7 +30,7 @@ $export = $exports[$type];
 $result = $conn->query($export['sql']);
 if (!$result) { http_response_code(500); exit('Could not read the data for this export.'); }
 
-// [ashasuborna] Cells that start with = + - @ (or a tab/CR) could run as formulas in Excel.
+// Cells that start with = + - @ (or a tab/CR) could run as formulas in Excel.
 // Leading spaces and invisible characters are skipped first, so " =HYPERLINK(...)" is caught too.
 // Such cells get a ' prefix so the spreadsheet shows them as plain text (#24).
 function csvSafe($value): string
