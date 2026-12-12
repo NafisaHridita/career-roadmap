@@ -54,7 +54,7 @@ $sid = (int)(filter_input(INPUT_GET, 'student', FILTER_VALIDATE_INT) ?: ($studen
 $bestCareer = ($ready && $sid) ? (subornaQuery($conn, 'SELECT career_id FROM v_student_career_match WHERE user_id = ? ORDER BY match_percent DESC, career_name LIMIT 1', 'i', $sid)[0]['career_id'] ?? 0) : 0;
 $cid = (int)(filter_input(INPUT_GET, 'career', FILTER_VALIDATE_INT) ?: ($bestCareer ?: ($careers[0]['career_id'] ?? 0)));
 
-$myTables = ['student_skills', 'saved_careers', 'career_audit', 'login_attempts', 'activity_log'];
+$myTables = ['student_skills', 'saved_careers', 'skill_goals', 'career_audit', 'login_attempts', 'activity_log'];
 $related = array_merge($myTables, ['careers', 'career_skills', 'users']);
 $status = subornaDbStatus($conn);
 
@@ -89,20 +89,28 @@ if ($ready) {
         'v_student_career_match' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_student_career_match WHERE user_id = ? ORDER BY match_percent DESC LIMIT 10', 'i', $sid)),
         'v_skill_demand' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_skill_demand ORDER BY careers_needing DESC, students_having DESC LIMIT 10')),
         'v_login_security' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_login_security ORDER BY recent_failed DESC, last_attempt DESC LIMIT 10')),
+        // [ashasuborna] Learning plan and Student Insights views (#58, #60)
+        'v_goal_progress' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_goal_progress ORDER BY percent_done DESC LIMIT 10')),
+        'v_student_leaderboard' => $safe(fn() => subornaQuery($conn, 'SELECT * FROM v_student_leaderboard ORDER BY progress_score DESC LIMIT 10')),
     ];
     $viewSql = [
         'v_career_overview' => 'SELECT * FROM v_career_overview ORDER BY times_saved DESC, skill_count DESC LIMIT 10;',
         'v_student_career_match' => "SELECT * FROM v_student_career_match WHERE user_id = {$sid} ORDER BY match_percent DESC LIMIT 10;",
         'v_skill_demand' => 'SELECT * FROM v_skill_demand ORDER BY careers_needing DESC, students_having DESC LIMIT 10;',
         'v_login_security' => 'SELECT * FROM v_login_security ORDER BY recent_failed DESC, last_attempt DESC LIMIT 10;',
+        'v_goal_progress' => 'SELECT * FROM v_goal_progress ORDER BY percent_done DESC LIMIT 10;',
+        'v_student_leaderboard' => 'SELECT * FROM v_student_leaderboard ORDER BY progress_score DESC LIMIT 10;',
     ];
     $routineDefs = $safe(fn() => subornaQuery($conn, 'SELECT ROUTINE_NAME AS name, ROUTINE_TYPE AS type, ROUTINE_DEFINITION AS definition FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME IN (' . $inList(SUBORNA_ROUTINES) . ')'));
     $routineDefs = array_column($routineDefs, null, 'name');
+    // [ashasuborna] Second career for sp_compare_careers: the first one that is not $cid (#59)
+    $cid2 = 0; foreach ($careers as $c) { if ((int)$c['career_id'] !== $cid) { $cid2 = (int)$c['career_id']; break; } }
     $calls = [
         ["SELECT fn_skill_match_percent({$sid}, {$cid}) AS match_percent;", $safe(fn() => subornaQuery($conn, 'SELECT fn_skill_match_percent(?, ?) AS match_percent', 'ii', $sid, $cid)), 'fn_skill_match_percent', 'Stored function: one number, usable inside any SELECT.'],
         ["CALL sp_student_skill_gap({$sid}, {$cid});", $safe(fn() => subornaQuery($conn, 'CALL sp_student_skill_gap(?, ?)', 'ii', $sid, $cid)), 'sp_student_skill_gap', 'Missing skills with a NOT EXISTS subquery.'],
         ["CALL sp_top_matching_careers({$sid}, 5);", $safe(fn() => subornaQuery($conn, 'CALL sp_top_matching_careers(?, 5)', 'i', $sid)), 'sp_top_matching_careers', 'Reads the v_student_career_match view; EXISTS subquery marks saved careers.'],
         ['CALL sp_category_report();', $safe(fn() => subornaQuery($conn, 'CALL sp_category_report()')), 'sp_category_report', 'GROUP BY ... WITH ROLLUP adds the grand total row.'],
+        ["CALL sp_compare_careers({$sid}, {$cid}, {$cid2});", $safe(fn() => subornaQuery($conn, 'CALL sp_compare_careers(?, ?, ?)', 'iii', $sid, $cid, $cid2)), 'sp_compare_careers', 'FULL OUTER JOIN made from LEFT JOIN UNION LEFT JOIN, then GROUP BY; used by career/compare.php.'],
     ];
     $triggers = $safe(fn() => subornaQuery($conn, 'SELECT TRIGGER_NAME AS name, ACTION_TIMING AS timing, EVENT_MANIPULATION AS event, EVENT_OBJECT_TABLE AS `table`, ACTION_STATEMENT AS definition FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME IN (' . $inList(SUBORNA_TRIGGERS) . ') ORDER BY EVENT_OBJECT_TABLE, ACTION_TIMING, EVENT_MANIPULATION'));
     $audit = $safe(fn() => subornaQuery($conn, 'SELECT audit_id, career_id, action, old_name, new_name, old_demand, new_demand, changed_by, changed_at FROM career_audit ORDER BY audit_id DESC LIMIT 12'));
@@ -162,6 +170,8 @@ details{margin:8px 0}summary{cursor:pointer;color:#7ff0e0}.ok-pill{color:#7ff0b8
 <rect class="box mine" x="670" y="350" width="210" height="100" rx="10"/><text class="hd" x="685" y="374">career_audit ★</text><text class="pk" x="685" y="396">PK audit_id</text><text class="at" x="685" y="414">career_id (no FK), action</text><text class="at" x="685" y="432">old/new name, changed_by</text>
 <rect class="box mine" x="30" y="330" width="200" height="100" rx="10"/><text class="hd" x="45" y="354">login_attempts ★</text><text class="pk" x="45" y="376">PK attempt_id</text><text class="at" x="45" y="394">email, success</text><text class="at" x="45" y="412">INDEX(email, attempted_at)</text>
 <rect class="box mine" x="330" y="350" width="230" height="100" rx="10"/><text class="hd" x="345" y="374">activity_log ★</text><text class="pk" x="345" y="396">PK log_id</text><text class="at" x="345" y="414">user_id (no FK), action</text><text class="at" x="345" y="432">INDEX(action), INDEX(user_id)</text>
+<rect class="box mine" x="30" y="10" width="200" height="118" rx="10"/><text class="hd" x="45" y="34">skill_goals ★</text><text class="pk" x="45" y="56">PK goal_id</text><text class="fk" x="45" y="74">FK user_id → users</text><text class="fk" x="45" y="92">FK career_id → careers</text><text class="at" x="45" y="110">status ENUM, target_date</text>
+<path class="ln" d="M125 150 L125 128"/><text class="lb" x="132" y="146">1</text><text class="lb" x="132" y="138"></text><text class="lb" x="104" y="140">N</text>
 <path class="ln" d="M220 185 L330 85"/><text class="lb" x="236" y="160">1</text><text class="lb" x="306" y="100">N</text><path class="ln" d="M322 85 l8 -8 M322 85 l8 8"/>
 <path class="ln" d="M220 225 L330 250"/><text class="lb" x="236" y="216">1</text><text class="lb" x="306" y="238">N</text><path class="ln" d="M322 250 l8 -8 M322 250 l8 8"/>
 <path class="ln" d="M670 250 L560 250"/><text class="lb" x="648" y="242">1</text><text class="lb" x="568" y="242">N</text><path class="ln" d="M568 250 l-8 -8 M568 250 l-8 8"/>
@@ -209,6 +219,9 @@ details{margin:8px 0}summary{cursor:pointer;color:#7ff0e0}.ok-pill{color:#7ff0b8
 <h3>sp_unlock_login</h3><p class="hint">Used by Activity log → Unlock. Runs a DELETE and an INSERT inside one transaction with an EXIT HANDLER that rolls back on any error.</p>
 <?=labSql("CALL sp_unlock_login('student@example.com', 'admin', @removed);\nSELECT @removed;")?>
 <details><summary>Definition</summary><?=labSql($routineDefs['sp_unlock_login']['definition']??'')?></details>
+<h3>sp_plan_goals</h3><p class="hint">Used by My Learning Plan. INSERT IGNORE … SELECT with NOT EXISTS copies the missing skills into skill_goals; the OUT parameter returns ROW_COUNT().</p>
+<?=labSql("CALL sp_plan_goals(:user_id, :career_id, 4, @added);\nSELECT @added;")?>
+<details><summary>Definition</summary><?=labSql($routineDefs['sp_plan_goals']['definition']??'')?></details>
 </section>
 
 <section class="lab" id="triggers"><h2>6. Triggers <span class="crit">B2</span></h2>
@@ -238,6 +251,7 @@ details{margin:8px 0}summary{cursor:pointer;color:#7ff0e0}.ok-pill{color:#7ff0b8
 <table><thead><tr><th>Table</th><th>1NF</th><th>2NF</th><th>3NF</th></tr></thead><tbody>
 <tr><td>student_skills</td><td>One skill per row, no lists in a cell</td><td>Single-column key (student_skill_id); UNIQUE(user_id, skill_name) is the natural key and skill_level depends on the whole pair</td><td>Student name/email are not copied here, only user_id</td></tr>
 <tr><td>saved_careers</td><td>One saved career per row</td><td>note and saved_at depend on the whole (user_id, career_id) pair</td><td>Career name and demand are read through the FK, not stored again</td></tr>
+<tr><td>skill_goals</td><td>One goal (skill) per row</td><td>status, target_date depend on the whole (user_id, skill_name) natural key</td><td>Career name read through FK career_id; completed_at is set by a trigger, CHECK keeps it consistent with status</td></tr>
 <tr><td>career_audit</td><td>Atomic old/new values</td><td>Single-column key</td><td>Stores a snapshot on purpose: history must stay correct after the career changes</td></tr>
 <tr><td>login_attempts</td><td>One attempt per row</td><td>Single-column key</td><td>Lock status is computed (v_login_security), not stored</td></tr>
 <tr><td>activity_log</td><td>One event per row</td><td>Single-column key</td><td>user_name is a snapshot for history, like career_audit</td></tr>
@@ -254,7 +268,11 @@ details{margin:8px 0}summary{cursor:pointer;color:#7ff0e0}.ok-pill{color:#7ff0b8
 <tr><td>JOIN</td><td>CROSS JOIN + LEFT JOIN (match), JOIN saved_careers ↔ careers</td><td>v_student_career_match, my_skills.php</td></tr>
 <tr><td>Subquery</td><td>NOT EXISTS, EXISTS, correlated COUNT(*)</td><td>sp_student_skill_gap, sp_top_matching_careers, v_career_overview, v_skill_demand</td></tr>
 <tr><td>Aggregate</td><td>COUNT, SUM, ROUND, GROUP BY, WITH ROLLUP, CASE</td><td>v_login_security, sp_category_report, admin/reports.php</td></tr>
-<tr><td>View / Function / Procedure / Trigger</td><td>4 views, 1 function, 4 procedures, 5 triggers</td><td>database_suborna.sql</td></tr>
+<tr><td>View / Function / Procedure / Trigger</td><td>6 views, 1 function, 6 procedures, 7 triggers</td><td>database_suborna.sql</td></tr>
+<tr><td>Window function</td><td>RANK() OVER, NTILE(4) OVER</td><td>admin/student_insights.php</td></tr>
+<tr><td>GROUP BY · HAVING / anti-join</td><td>Most planned skills, students with no skill profile (LEFT JOIN … IS NULL)</td><td>admin/student_insights.php</td></tr>
+<tr><td>FULL OUTER JOIN (emulated)</td><td>LEFT JOIN UNION LEFT JOIN</td><td>sp_compare_careers, career/compare.php</td></tr>
+<tr><td>INSERT … SELECT</td><td>Missing skills → learning goals</td><td>sp_plan_goals, career/learning_plan.php</td></tr>
 <tr><td>Transaction</td><td>START TRANSACTION … COMMIT / ROLLBACK</td><td>sp_unlock_login, admin/careers.php, this page</td></tr>
 <tr><td>Index</td><td>idx_career_skills_name, idx_careers_category_demand, idx_activity_log_user, composite UNIQUE keys</td><td>database_suborna.sql</td></tr>
 </tbody></table>

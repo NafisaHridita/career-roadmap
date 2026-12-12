@@ -21,7 +21,7 @@ if (requestText($_GET,'unlocked')!=='') $message='Login unlocked for '.requestTe
 $actions=[
     'login_success'=>['Login','ok'],'login_failed'=>['Wrong password','warn'],'login_locked'=>['Login locked','bad'],'login_blocked'=>['Blocked attempt','bad'],
     'login_unlocked'=>['Unlocked','ok'],'register'=>['Registration','info'],
-    'career_saved'=>['Career saved','info'],'skill_profile'=>['Skill profile','info'],
+    'career_saved'=>['Career saved','info'],'skill_profile'=>['Skill profile','info'],'goal_done'=>['Goal done','ok'],
     'career_added'=>['Career added','info'],'career_updated'=>['Career updated','info'],'career_deleted'=>['Career deleted','bad'],
     'recommendation_deleted'=>['Result deleted','bad'],'export_csv'=>['CSV export','info'],
 ];

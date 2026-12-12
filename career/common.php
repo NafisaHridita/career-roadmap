@@ -39,6 +39,6 @@ function careerPageStyles(string $title): void
 // [ashasuborna] "My skill profile" link added to the career menu (#54)
 function careerPageHeader(string $title): void
 {
-    echo '<nav class="career-nav"><a href="career_list.php">Careers</a><a href="recommendation.php">My recommendations</a><a href="skills.php">Skills</a><a href="my_skills.php">My skill profile</a><a href="../student/dashboard.php" class="home-button">⌂ Home</a></nav><h1>' . careerPageEscape($title) . '</h1>';
+    echo '<nav class="career-nav"><a href="career_list.php">Careers</a><a href="recommendation.php">My recommendations</a><a href="skills.php">Skills</a><a href="my_skills.php">My skill profile</a><a href="learning_plan.php">Learning plan</a><a href="compare.php">Compare</a><a href="../student/dashboard.php" class="home-button">⌂ Home</a></nav><h1>' . careerPageEscape($title) . '</h1>';
 }
 ?>

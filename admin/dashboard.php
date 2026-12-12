@@ -67,7 +67,7 @@ if (ensureAdminProfileTable($conn)) {
             <article class="card careers"><div class="card-top"><span class="icon">🌷</span><h2>Career Management</h2></div><p>Add career paths and keep their descriptions and required skills up to date.</p><div class="actions"><a href="careers.php">Manage careers and skills</a></div></article>
             <article class="card recommendations"><div class="card-top"><span class="icon">💌</span><h2>AI Recommendations</h2></div><p>Browse the career analyses students have received from the quiz.</p><div class="actions"><a href="recommendations.php">View recommendations</a></div></article>
             <?php /* [ashasuborna] Reports, Activity log and DB Lab card (#22, #23, #55) */ ?>
-            <article class="card careers"><div class="card-top"><span class="icon">🗄️</span><h2>Reports &amp; Database</h2></div><p>Charts, the activity log, and the DB Lab with views, procedures, triggers and indexes.</p><div class="actions"><a href="reports.php">Reports</a><a href="activity.php">Activity log</a><a href="database_lab.php">DB Lab</a></div></article>
+            <article class="card careers"><div class="card-top"><span class="icon">🗄️</span><h2>Reports &amp; Database</h2></div><p>Charts, the activity log, and the DB Lab with views, procedures, triggers and indexes.</p><div class="actions"><a href="reports.php">Reports</a><a href="activity.php">Activity log</a><a href="student_insights.php">Student Insights</a><a href="database_lab.php">DB Lab</a></div></article>
         </section>
     </main>
     <script>

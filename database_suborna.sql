@@ -286,3 +286,137 @@ BEGIN
   WHERE u.user_id = NEW.user_id;
 END$$
 DELIMITER ;
+
+-- =====================================================================
+-- 7. LEARNING PLAN, CAREER COMPARE, STUDENT INSIGHTS (#57-#60)
+-- =====================================================================
+
+-- [ashasuborna] Learning goals: one row per skill a student plans to learn (#57)
+-- Two FKs (users, careers), UNIQUE(user_id, skill_name), ENUM status, CHECK keeps completed_at consistent.
+CREATE TABLE IF NOT EXISTS `skill_goals` (
+  `goal_id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `career_id` INT NOT NULL,
+  `skill_name` VARCHAR(150) NOT NULL,
+  `status` ENUM('todo','doing','done') NOT NULL DEFAULT 'todo',
+  `target_date` DATE DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `completed_at` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`goal_id`),
+  UNIQUE KEY `uq_goal_skill` (`user_id`, `skill_name`),
+  KEY `idx_goals_user_status` (`user_id`, `status`),
+  KEY `idx_goals_career` (`career_id`),
+  CONSTRAINT `fk_goals_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_goals_career` FOREIGN KEY (`career_id`) REFERENCES `careers` (`career_id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_goal_completed` CHECK (`status` = 'done' OR `completed_at` IS NULL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- [ashasuborna] Goal progress per student and career: conditional aggregates (#58)
+CREATE OR REPLACE VIEW `v_goal_progress` AS
+SELECT g.user_id,
+       g.career_id,
+       c.career_name,
+       COUNT(*) AS total_goals,
+       SUM(g.status = 'todo') AS todo,
+       SUM(g.status = 'doing') AS doing,
+       SUM(g.status = 'done') AS done,
+       ROUND(100 * SUM(g.status = 'done') / COUNT(*)) AS percent_done,
+       MIN(CASE WHEN g.status <> 'done' THEN g.target_date END) AS next_deadline
+FROM skill_goals g
+JOIN careers c ON c.career_id = g.career_id
+GROUP BY g.user_id, g.career_id, c.career_name;
+
+-- [ashasuborna] One row per student for the admin Student Insights page: LEFT JOINs to derived tables + scalar subqueries (#60)
+CREATE OR REPLACE VIEW `v_student_leaderboard` AS
+SELECT u.user_id,
+       u.name,
+       u.email,
+       COALESCE(sk.skills, 0) AS skills,
+       COALESCE(sv.saved, 0) AS saved_careers,
+       COALESCE(gl.goals_done, 0) AS goals_done,
+       COALESCE(gl.goals_total, 0) AS goals_total,
+       (SELECT MAX(m.match_percent) FROM v_student_career_match m WHERE m.user_id = u.user_id) AS best_match,
+       (SELECT MAX(a.created_at) FROM activity_log a WHERE a.user_id = u.user_id) AS last_active,
+       COALESCE(sk.skills, 0) * 2 + COALESCE(gl.goals_done, 0) * 3 + COALESCE(sv.saved, 0) AS progress_score
+FROM users u
+LEFT JOIN (SELECT user_id, COUNT(*) AS skills FROM student_skills GROUP BY user_id) sk ON sk.user_id = u.user_id
+LEFT JOIN (SELECT user_id, COUNT(*) AS saved FROM saved_careers GROUP BY user_id) sv ON sv.user_id = u.user_id
+LEFT JOIN (SELECT user_id, SUM(status = 'done') AS goals_done, COUNT(*) AS goals_total FROM skill_goals GROUP BY user_id) gl ON gl.user_id = u.user_id
+WHERE u.role = 'student';
+
+-- [ashasuborna] Creates goals from the missing skills: INSERT ... SELECT with NOT EXISTS, OUT parameter (#57)
+DROP PROCEDURE IF EXISTS `sp_plan_goals`;
+DELIMITER $$
+CREATE PROCEDURE `sp_plan_goals`(IN p_user_id INT, IN p_career_id INT, IN p_weeks INT, OUT p_added INT)
+MODIFIES SQL DATA
+BEGIN
+  INSERT IGNORE INTO skill_goals (user_id, career_id, skill_name, target_date)
+  SELECT p_user_id, cs.career_id, cs.skill_name, CURDATE() + INTERVAL GREATEST(1, p_weeks) WEEK
+  FROM career_skills cs
+  WHERE cs.career_id = p_career_id
+    AND cs.skill_name IS NOT NULL AND cs.skill_name <> ''
+    AND NOT EXISTS (SELECT 1 FROM student_skills ss
+                    WHERE ss.user_id = p_user_id AND ss.skill_name = cs.skill_name);
+  SET p_added = ROW_COUNT();
+END$$
+DELIMITER ;
+
+-- [ashasuborna] Side-by-side skills of two careers. MariaDB has no FULL OUTER JOIN, so it is built
+-- from LEFT JOIN UNION RIGHT-side LEFT JOIN; a self-join of career_skills finds the shared skills (#59)
+DROP PROCEDURE IF EXISTS `sp_compare_careers`;
+DELIMITER $$
+CREATE PROCEDURE `sp_compare_careers`(IN p_user_id INT, IN p_career_a INT, IN p_career_b INT)
+READS SQL DATA
+BEGIN
+  SELECT x.skill_name,
+         MAX(x.in_a) AS in_a,
+         MAX(x.in_b) AS in_b,
+         EXISTS (SELECT 1 FROM student_skills ss WHERE ss.user_id = p_user_id AND ss.skill_name = x.skill_name) AS you_have
+  FROM (
+    SELECT a.skill_name, 1 AS in_a, IF(b.career_skill_id IS NULL, 0, 1) AS in_b
+    FROM career_skills a
+    LEFT JOIN career_skills b ON b.career_id = p_career_b AND b.skill_name = a.skill_name
+    WHERE a.career_id = p_career_a
+    UNION
+    SELECT b.skill_name, IF(a.career_skill_id IS NULL, 0, 1) AS in_a, 1 AS in_b
+    FROM career_skills b
+    LEFT JOIN career_skills a ON a.career_id = p_career_a AND a.skill_name = b.skill_name
+    WHERE b.career_id = p_career_b
+  ) x
+  GROUP BY x.skill_name
+  ORDER BY (MAX(x.in_a) + MAX(x.in_b)) DESC, x.skill_name;
+END$$
+DELIMITER ;
+
+-- [ashasuborna] BEFORE UPDATE: stamps completed_at when a goal becomes done, clears it otherwise (#57)
+DROP TRIGGER IF EXISTS `trg_skill_goals_bu`;
+DELIMITER $$
+CREATE TRIGGER `trg_skill_goals_bu` BEFORE UPDATE ON `skill_goals`
+FOR EACH ROW
+BEGIN
+  IF NEW.status = 'done' AND OLD.status <> 'done' THEN
+    SET NEW.completed_at = NOW();
+  ELSEIF NEW.status <> 'done' THEN
+    SET NEW.completed_at = NULL;
+  END IF;
+END$$
+DELIMITER ;
+
+-- [ashasuborna] AFTER UPDATE: a finished goal is added to the student's skill profile automatically (#57)
+DROP TRIGGER IF EXISTS `trg_skill_goals_au`;
+DELIMITER $$
+CREATE TRIGGER `trg_skill_goals_au` AFTER UPDATE ON `skill_goals`
+FOR EACH ROW
+BEGIN
+  IF NEW.status = 'done' AND OLD.status <> 'done' THEN
+    INSERT INTO student_skills (user_id, skill_name, skill_level)
+    VALUES (NEW.user_id, NEW.skill_name, 'Beginner')
+    ON DUPLICATE KEY UPDATE skill_level = skill_level;
+    INSERT INTO activity_log (user_id, user_name, action, details)
+    SELECT u.user_id, u.name, 'goal_done', CONCAT('Finished learning goal: ', NEW.skill_name)
+    FROM users u WHERE u.user_id = NEW.user_id;
+  END IF;
+END$$
+DELIMITER ;

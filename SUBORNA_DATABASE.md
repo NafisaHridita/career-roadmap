@@ -10,12 +10,12 @@ Final-update guide for the individual criteria **B1–B4**. Everything here is l
 
 | Kind | Count | Names |
 |---|---|---|
-| New tables | 3 | `student_skills`, `saved_careers`, `career_audit` |
+| New tables | 4 | `student_skills`, `saved_careers`, `skill_goals`, `career_audit` |
 | Earlier tables (my part) | 2 | `login_attempts`, `activity_log` |
-| Views | 4 | `v_career_overview`, `v_student_career_match`, `v_skill_demand`, `v_login_security` |
+| Views | 6 | `v_career_overview`, `v_student_career_match`, `v_skill_demand`, `v_login_security`, `v_goal_progress`, `v_student_leaderboard` |
 | Stored function | 1 | `fn_skill_match_percent` |
-| Stored procedures | 4 | `sp_student_skill_gap`, `sp_top_matching_careers`, `sp_category_report`, `sp_unlock_login` |
-| Triggers | 5 | `trg_student_skills_bi`, `trg_careers_ai`, `trg_careers_au`, `trg_careers_ad`, `trg_saved_careers_ai` |
+| Stored procedures | 6 | `sp_student_skill_gap`, `sp_top_matching_careers`, `sp_category_report`, `sp_unlock_login`, `sp_plan_goals`, `sp_compare_careers` |
+| Triggers | 7 | `trg_student_skills_bi`, `trg_careers_ai`, `trg_careers_au`, `trg_careers_ad`, `trg_saved_careers_ai`, `trg_skill_goals_bu`, `trg_skill_goals_au` |
 | New indexes | 3 + 4 keys | `idx_career_skills_name`, `idx_careers_category_demand`, `idx_activity_log_user`, plus the UNIQUE/FK indexes of the new tables |
 
 ---
@@ -108,3 +108,21 @@ How the app calls them: [suborna_db.php:86](includes/suborna_db.php#L86) `suborn
 3. **Admin → Careers:** add or edit a career, then open **DB Lab → 6 Triggers** to see the `career_audit` rows.
 4. **DB Lab:** 1 ER diagram → 2 Keys → 3 EXPLAIN → 4 Views → 5 Procedures (change student/career, press Run) → 7 Transaction demo.
 5. **Activity log → Unlock:** the log line ends with `(sp_unlock_login)`.
+6. **Student → My Learning Plan:** pick a career, press **Create goals from missing skills** (`sp_plan_goals`), move a goal to **Done**: the triggers stamp `completed_at` and add the skill to the skill profile.
+7. **Student → Compare:** two careers side by side (`sp_compare_careers`, a FULL OUTER JOIN built from LEFT JOIN UNION LEFT JOIN).
+8. **Admin → Student Insights:** ranking with `RANK() OVER` / `NTILE(4) OVER`, most planned skills (GROUP BY … HAVING), students with no profile (anti-join), click a student for details.
+
+## Added in the second update (#57–#60)
+
+| Feature | Page | Database objects | SQL ideas to explain |
+|---|---|---|---|
+| My Learning Plan | [career/learning_plan.php](career/learning_plan.php) | `skill_goals` (2 FKs, UNIQUE, ENUM, CHECK), `sp_plan_goals`, `v_goal_progress`, `trg_skill_goals_bu`, `trg_skill_goals_au` | INSERT … SELECT with NOT EXISTS, OUT parameter + ROW_COUNT(), BEFORE vs AFTER UPDATE triggers, conditional SUM, DATEDIFF |
+| Compare careers | [career/compare.php](career/compare.php) | `sp_compare_careers`, `v_career_overview`, `fn_skill_match_percent` | FULL OUTER JOIN emulated with LEFT JOIN UNION LEFT JOIN, GROUP BY, EXISTS |
+| Student Insights (admin) | [admin/student_insights.php](admin/student_insights.php) | `v_student_leaderboard`, `v_goal_progress`, `sp_top_matching_careers` | Window functions RANK/NTILE, derived tables, scalar subqueries, GROUP BY … HAVING, anti-join, LIKE search with a prepared statement |
+
+**Viva points**
+- `CHECK (status = 'done' OR completed_at IS NULL)` keeps the row consistent; the BEFORE UPDATE trigger fills `completed_at`, so the app never sets it.
+- The AFTER UPDATE trigger writes to another table (`student_skills`), which a BEFORE trigger should not do: the row change must succeed first.
+- `INSERT IGNORE` with `UNIQUE(user_id, skill_name)` means running the plan twice never creates duplicate goals.
+- MariaDB has no FULL OUTER JOIN; the UNION of two LEFT JOINs returns skills from either career.
+- `RANK()` gives equal scores the same rank, `NTILE(4)` splits students into four groups.

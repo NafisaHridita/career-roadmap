@@ -4,10 +4,10 @@
 // so phpMyAdmin import and the app create exactly the same tables, views, routines and triggers.
 
 const SUBORNA_DB_FILE = __DIR__ . '/../database_suborna.sql';
-const SUBORNA_TABLES = ['student_skills', 'saved_careers', 'career_audit'];
-const SUBORNA_VIEWS = ['v_career_overview', 'v_student_career_match', 'v_skill_demand', 'v_login_security'];
-const SUBORNA_ROUTINES = ['fn_skill_match_percent', 'sp_student_skill_gap', 'sp_top_matching_careers', 'sp_category_report', 'sp_unlock_login'];
-const SUBORNA_TRIGGERS = ['trg_student_skills_bi', 'trg_careers_ai', 'trg_careers_au', 'trg_careers_ad', 'trg_saved_careers_ai'];
+const SUBORNA_TABLES = ['student_skills', 'saved_careers', 'career_audit', 'skill_goals'];
+const SUBORNA_VIEWS = ['v_career_overview', 'v_student_career_match', 'v_skill_demand', 'v_login_security', 'v_goal_progress', 'v_student_leaderboard'];
+const SUBORNA_ROUTINES = ['fn_skill_match_percent', 'sp_student_skill_gap', 'sp_top_matching_careers', 'sp_category_report', 'sp_unlock_login', 'sp_plan_goals', 'sp_compare_careers'];
+const SUBORNA_TRIGGERS = ['trg_student_skills_bi', 'trg_careers_ai', 'trg_careers_au', 'trg_careers_ad', 'trg_saved_careers_ai', 'trg_skill_goals_bu', 'trg_skill_goals_au'];
 
 // Splits the SQL file into single statements. Comment lines are dropped; inside a
 // DELIMITER $$ block a statement ends at $$ instead of ;.

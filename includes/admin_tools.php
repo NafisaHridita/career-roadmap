@@ -202,7 +202,7 @@ function unlockLogin(mysqli $conn, string $email): int
 // [ashasuborna] Shared top navigation for the admin tool pages (#25).
 function adminToolsNav(string $active): string
 {
-    $links = ['careers.php' => 'Careers', 'recommendations.php' => 'AI Recommendations', 'reports.php' => 'Reports', 'activity.php' => 'Activity log', 'database_lab.php' => 'DB Lab'];
+    $links = ['careers.php' => 'Careers', 'recommendations.php' => 'AI Recommendations', 'reports.php' => 'Reports', 'activity.php' => 'Activity log', 'student_insights.php' => 'Student Insights', 'database_lab.php' => 'DB Lab'];
     $html = '<nav class="tool-nav" aria-label="Admin tools">';
     foreach ($links as $href => $label) {
         $html .= '<a href="' . $href . '"' . ($href === $active ? ' class="active" aria-current="page"' : '') . '>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
