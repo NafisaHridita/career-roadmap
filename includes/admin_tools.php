@@ -176,7 +176,18 @@ function unlockLogin(mysqli $conn, string $email): int
 {
     if (!ensureAdminToolTables($conn)) return 0;
     $email = strtolower(trim($email));
-    return adminToolsSafely(function () use ($conn, $email) {
+    // [ashasuborna] Unlock runs the sp_unlock_login stored procedure: DELETE + activity log in one transaction (#51)
+    require_once __DIR__ . '/suborna_db.php';
+    if (subornaDbReady($conn)) {
+        $count = adminToolsSafely(function () use ($conn, $email) {
+            $admin = (string)($_SESSION['name'] ?? 'Admin');
+            subornaQuery($conn, 'CALL sp_unlock_login(?, ?, @removed)', 'ss', $email, $admin);
+            return (int)($conn->query('SELECT @removed')->fetch_row()[0] ?? 0);
+        }, null);
+        if ($count !== null) return $count;
+    }
+    // Fallback without the procedure: same DELETE, then the log entry from PHP.
+    $count = adminToolsSafely(function () use ($conn, $email) {
         $stmt = $conn->prepare('DELETE FROM login_attempts WHERE email = ? AND success = 0');
         $stmt->bind_param('s', $email);
         $stmt->execute();
@@ -184,12 +195,14 @@ function unlockLogin(mysqli $conn, string $email): int
         $stmt->close();
         return $count;
     }, 0);
+    if ($count > 0) logActivity($conn, 'login_unlocked', "Admin unlocked login for {$email}");
+    return $count;
 }
 
 // [ashasuborna] Shared top navigation for the admin tool pages (#25).
 function adminToolsNav(string $active): string
 {
-    $links = ['careers.php' => 'Careers', 'recommendations.php' => 'AI Recommendations', 'reports.php' => 'Reports', 'activity.php' => 'Activity log'];
+    $links = ['careers.php' => 'Careers', 'recommendations.php' => 'AI Recommendations', 'reports.php' => 'Reports', 'activity.php' => 'Activity log', 'database_lab.php' => 'DB Lab'];
     $html = '<nav class="tool-nav" aria-label="Admin tools">';
     foreach ($links as $href => $label) {
         $html .= '<a href="' . $href . '"' . ($href === $active ? ' class="active" aria-current="page"' : '') . '>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';

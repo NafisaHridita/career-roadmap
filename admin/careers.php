@@ -5,6 +5,8 @@ require_once '../config/db.php'; require_once '../includes/module_helpers.php'; 
 $error=''; $message='';
 // Adds the category and demand_level columns (and the activity log) when missing.
 ensureAdminToolTables($conn);
+// [ashasuborna] Career triggers write every add/edit/delete to career_audit; @app_user names the admin (#47, #52)
+require_once '../includes/suborna_db.php'; subornaDbReady($conn); subornaSetAppUser($conn);
 // Skills are typed one per line (commas also work); this matches how the student pages split them.
 // [ashasuborna] Career Management: validation, duplicates, category and demand, search, totals, delete, CSV (#10-#17)
 function adminCareerSkillList(string $text): array {

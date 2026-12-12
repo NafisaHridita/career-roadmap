@@ -148,4 +148,9 @@ if ($approved > 0) {
     echo 'Added ' . count($questions) . " approved quiz questions.\n";
 }
 
+// [ashasuborna] Skill Profile & DB Lab module: tables, views, function, procedures, triggers (#53)
+require_once __DIR__ . '/../includes/suborna_db.php';
+echo subornaDbReady($conn) ? "Database module (database_suborna.sql) is installed.\n"
+    : "Database module could not be installed; open admin DB Lab and press Reinstall.\n";
+
 echo "Setup finished.\n";

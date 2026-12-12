@@ -9,8 +9,8 @@ if (!ensureAdminToolTables($conn)) $error='Could not prepare the activity log. C
 // Unlock a login that was locked after too many wrong passwords.
 if (!$error && $_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['unlock_email'])) {
     $email=requestText($_POST,'unlock_email');
+    // [ashasuborna] unlockLogin() calls sp_unlock_login, which also writes the log entry (#51)
     if ($email!=='' && unlockLogin($conn,$email)>0) {
-        logActivity($conn,'login_unlocked',"Admin unlocked login for {$email}");
         header('Location: activity.php?unlocked='.urlencode($email)); exit();
     }
     $error='That login was not locked.';
@@ -21,6 +21,7 @@ if (requestText($_GET,'unlocked')!=='') $message='Login unlocked for '.requestTe
 $actions=[
     'login_success'=>['Login','ok'],'login_failed'=>['Wrong password','warn'],'login_locked'=>['Login locked','bad'],'login_blocked'=>['Blocked attempt','bad'],
     'login_unlocked'=>['Unlocked','ok'],'register'=>['Registration','info'],
+    'career_saved'=>['Career saved','info'],'skill_profile'=>['Skill profile','info'],
     'career_added'=>['Career added','info'],'career_updated'=>['Career updated','info'],'career_deleted'=>['Career deleted','bad'],
     'recommendation_deleted'=>['Result deleted','bad'],'export_csv'=>['CSV export','info'],
 ];

@@ -15,6 +15,14 @@ elseif($id){
             // Skill gap checker: the student ticks the skills they already have.
             $checked=$_SERVER['REQUEST_METHOD']==='POST';
             $have=$checked?array_values(array_intersect($skills,array_map('strval',(array)($_POST['have']??[])))):[];
+            // [ashasuborna] Boxes start ticked from the student's saved skill profile (student_skills) (#54)
+            if(!$checked){
+                require_once __DIR__.'/../includes/suborna_db.php';
+                $profile=[];
+                if(subornaDbReady($conn)) foreach(subornaQuery($conn,'SELECT skill_name FROM student_skills WHERE user_id=?','i',(int)$_SESSION['user_id']) as $row) $profile[]=mb_strtolower($row['skill_name']);
+                $have=array_values(array_filter($skills,static fn($s)=>in_array(mb_strtolower($s),$profile,true)));
+                if(isset($_GET['saved'])) echo '<p class="content-box">✔ Ticked skills saved to <a class="career-link" href="my_skills.php">My skill profile</a>.</p>';
+            }
             $missing=array_values(array_diff($skills,$have));
             if($checked){
                 $percent=(int)round(count($have)/count($skills)*100);
@@ -34,7 +42,8 @@ elseif($id){
                 $on=in_array($skill,$have,true)?' checked':'';
                 echo '<label class="gap-check"><input type="checkbox" name="have[]" value="'.careerPageEscape($skill).'"'.$on.'> '.careerPageEscape($skill).'</label>';
             }
-            echo '<p><button type="submit">Check my skill gap</button> <a class="career-link" href="roadmap.php?id='.(int)$career['career_id'].'">Full roadmap</a></p></form>';
+            echo '<input type="hidden" name="action" value="import"><input type="hidden" name="back" value="skills"><input type="hidden" name="gap" value="'.(int)$career['career_id'].'">';
+            echo '<p><button type="submit">Check my skill gap</button> <button type="submit" formaction="my_skills.php">Save ticked skills to my profile</button> <a class="career-link" href="roadmap.php?id='.(int)$career['career_id'].'">Full roadmap</a></p></form>';
         }
     }
 }

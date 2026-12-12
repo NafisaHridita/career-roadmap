@@ -70,6 +70,7 @@ in `career_recommendations` instead.
 - **Aggregates:** `COUNT`, `COUNT(DISTINCT ...)`, `GROUP BY`, and `HAVING`, also
   used by admin reports and question lists.
 
-The project does not currently define database views, triggers, or stored
-procedures; its PHP pages and prepared SQL statements implement those flows,
-so these objects are not needed for the current design.
+Views, a stored function, stored procedures and triggers are defined in
+`database_suborna.sql` (Skill Profile and DB Lab module, by ashasuborna). It adds the
+`student_skills`, `saved_careers` and `career_audit` tables. See
+[SUBORNA_DATABASE.md](SUBORNA_DATABASE.md) and the admin **DB Lab** page.
