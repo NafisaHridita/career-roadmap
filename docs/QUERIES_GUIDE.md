@@ -24,7 +24,6 @@ C:\xampp\mysql\bin\mysql -u root career_roadmap < database_queries1.sql
 
 | Point | Part |
 |---|---|
-| Tables, keys, constraints, relationships, normalization | A1–A8, J |
 | CRUD – Create | B3, B6, C2, C3, G3 |
 | CRUD – Read | B1, C1, C4, C7, D2, F1, G1, G2 |
 | CRUD – Update | C2, C6, H2 |
@@ -34,46 +33,11 @@ C:\xampp\mysql\bin\mysql -u root career_roadmap < database_queries1.sql
 | Aggregates | B2, B4, C5, D1, E1–E7, F2, F3 |
 | Transaction | C6 |
 | Views / triggers / procedures | Not used by these features |
-
-## Tables
-
-| Type | Table | Part |
-|---|---|---|
-| New table | `login_attempts` | A1 |
-| New table | `activity_log` | A2 |
-| Columns added | `careers.category`, `careers.demand_level` | A4 |
-| Used | `careers`, `career_skills`, `career_recommendations`, `users`, `ai_recommendations` | A3, C, D, E, F |
-| All 7 tables (CREATE TABLE) | | J |
-
-## Table Design
-
-| Table | Primary key | Keys / constraints | Relationship |
-|---|---|---|---|
-| `careers` | `career_id` | `demand_level` ENUM | 1 career → N `career_skills` |
-| `career_skills` | `career_skill_id` | FK `career_id` → `careers` | N skills → 1 career |
-| `login_attempts` | `attempt_id` | INDEX `(email, attempted_at)` | By email |
-| `activity_log` | `log_id` | INDEX `created_at`, INDEX `action` | By `user_id` (no FK, log keeps history) |
-
-**Normalization**
-- **1NF:** one value per cell; each skill is its own row in `career_skills`.
-- **2NF:** single-column primary keys.
-- **3NF:** login attempts and log events in their own tables; skills joined by `career_id`, not repeated.
+| Tables, keys, constraints, relationships, normalization | A1–A8, J |
 
 ## Query Index
 
-Code links point to the `main` branch.
-
-### A. Tables
-| Part | Feature | Query | Code |
-|---|---|---|---|
-| A1 | #6, #37 | `login_attempts` DDL | [admin_tools.php:22](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L22) |
-| A2 | #1, #23, #38 | `activity_log` DDL | [admin_tools.php:31](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L31) |
-| A3 | #10 | `career_skills` DDL | [database.sql:108](https://github.com/NafisaHridita/career-roadmap/blob/main/database.sql#L108) |
-| A4 | #16, #39 | `SHOW COLUMNS` → `ALTER TABLE ADD COLUMN` | [module_helpers.php:13](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/module_helpers.php#L13) |
-| A5 | — | Keys and constraints | — |
-| A6 | — | Foreign keys | — |
-| A7 | — | Indexes | — |
-| A8 | — | Normalization proof (JOIN) | — |
+Order: queries (B–H), subqueries (I), tables (A, J). Code links point to the `main` branch.
 
 ### B. Login & Security
 | Part | Feature | Query | Code |
@@ -144,6 +108,42 @@ Code links point to the `main` branch.
 | I4 | Correlated | Skill count per career |
 | I5 | Derived table | Emails with most failed logins |
 
+## Tables
+
+| Type | Table | Part |
+|---|---|---|
+| New table | `login_attempts` | A1 |
+| New table | `activity_log` | A2 |
+| Columns added | `careers.category`, `careers.demand_level` | A4 |
+| Used | `careers`, `career_skills`, `career_recommendations`, `users`, `ai_recommendations` | A3, C, D, E, F |
+| All 7 tables (CREATE TABLE) | | J |
+
+## Table Design
+
+| Table | Primary key | Keys / constraints | Relationship |
+|---|---|---|---|
+| `careers` | `career_id` | `demand_level` ENUM | 1 career → N `career_skills` |
+| `career_skills` | `career_skill_id` | FK `career_id` → `careers` | N skills → 1 career |
+| `login_attempts` | `attempt_id` | INDEX `(email, attempted_at)` | By email |
+| `activity_log` | `log_id` | INDEX `created_at`, INDEX `action` | By `user_id` (no FK, log keeps history) |
+
+**Normalization**
+- **1NF:** one value per cell; each skill is its own row in `career_skills`.
+- **2NF:** single-column primary keys.
+- **3NF:** login attempts and log events in their own tables; skills joined by `career_id`, not repeated.
+
+### A. Tables
+| Part | Feature | Query | Code |
+|---|---|---|---|
+| A1 | #6, #37 | `login_attempts` DDL | [admin_tools.php:22](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L22) |
+| A2 | #1, #23, #38 | `activity_log` DDL | [admin_tools.php:31](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L31) |
+| A3 | #10 | `career_skills` DDL | [database.sql:108](https://github.com/NafisaHridita/career-roadmap/blob/main/database.sql#L108) |
+| A4 | #16, #39 | `SHOW COLUMNS` → `ALTER TABLE ADD COLUMN` | [module_helpers.php:13](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/module_helpers.php#L13) |
+| A5 | — | Keys and constraints | — |
+| A6 | — | Foreign keys | — |
+| A7 | — | Indexes | — |
+| A8 | — | Normalization proof (JOIN) | — |
+
 ## Queries by File
 
 | File | Parts |
@@ -163,13 +163,13 @@ Code links point to the `main` branch.
 
 ## Demo Order
 
-1. A1 – table and index
-2. A8 – normalization proof
-3. B2 – lockout count
-4. B4 – `GROUP BY … HAVING`
-5. C1 – duplicate check
-6. C6 – transaction + rollback
-7. D2 – `LEFT JOIN` search
-8. E4, E7 – `GROUP BY DATE()`, `HAVING`
-9. F3 – `LEFT JOIN` + `GROUP BY`
-10. I2, I3 – subqueries
+1. B2 – lockout count
+2. B4 – `GROUP BY … HAVING`
+3. C1 – duplicate check
+4. C6 – transaction + rollback
+5. D2 – `LEFT JOIN` search
+6. E4, E7 – `GROUP BY DATE()`, `HAVING`
+7. F3 – `LEFT JOIN` + `GROUP BY`
+8. I2, I3 – subqueries
+9. J – tables, keys, foreign keys
+10. A8 – normalization proof

@@ -15,8 +15,9 @@
 --
 -- Guide: docs/QUERIES_GUIDE.md
 --
+-- Order: 1. Queries (B - H)  2. Subqueries (I)  3. Tables (A, J)
+--
 -- Where each marking point is in this file
---   Tables, keys, constraints, relationships, normalization .. PART A, PART J
 --   CRUD   Create : B3, B6, C2, C3, G3
 --          Read   : B1, C1, C4, C7, D2, F1, G1, G2
 --          Update : C2, C6, H2
@@ -27,6 +28,7 @@
 --                    (COUNT, COUNT DISTINCT, MAX, GROUP BY, HAVING)
 --   Transaction    : C6
 --   Views / triggers / procedures: not used by these features
+--   Tables, keys, constraints, relationships, normalization .. PART A, PART J
 -- =====================================================================
 
 -- Sample values used below
@@ -39,99 +41,10 @@ SET @search    = '%SQL%';       -- search box text wrapped in % %
 SET @career_id = 4;             -- Data Analyst on this computer
 
 
--- =====================================================================
--- PART A. TABLES, KEYS, CONSTRAINTS, RELATIONSHIPS, NORMALIZATION
---                                          database.sql, admin_tools.php
--- =====================================================================
--- Tables
---   New tables      : login_attempts (A1), activity_log (A2)
---   Columns added   : careers.category, careers.demand_level (A4)
---   Tables used     : careers, career_skills, career_recommendations, users,
---                     ai_recommendations (all 7 tables: PART J)
--- =====================================================================
 
--- A1 (#6, #37) Login attempts table, used by the lockout.
---     PRIMARY KEY attempt_id. INDEX (email, attempted_at) makes the
---     lockout COUNT fast. IF NOT EXISTS: safe to run again, an existing
---     table is left as it is.
-CREATE TABLE IF NOT EXISTS login_attempts (
-  attempt_id   INT AUTO_INCREMENT PRIMARY KEY,
-  email        VARCHAR(150) NOT NULL,
-  ip_address   VARCHAR(45)  NOT NULL,
-  success      TINYINT(1)   NOT NULL DEFAULT 0,
-  attempted_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX (email, attempted_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-SHOW CREATE TABLE login_attempts;
-
--- A2 (#1, #23, #38) Activity log table. PRIMARY KEY log_id.
---     INDEX on created_at and action help the Reports counts and the
---     Activity Log filter. user_id has no foreign key on purpose: the
---     log keeps its history even after a user is deleted.
-CREATE TABLE IF NOT EXISTS activity_log (
-  log_id     INT AUTO_INCREMENT PRIMARY KEY,
-  user_id    INT NULL,
-  user_name  VARCHAR(100) NULL,
-  action     VARCHAR(60)  NOT NULL,
-  details    VARCHAR(255) NULL,
-  ip_address VARCHAR(45)  NULL,
-  created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX (created_at),
-  INDEX (action)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-SHOW CREATE TABLE activity_log;
-
--- A3 (#10, #38) One row per required skill of a career.
---     PRIMARY KEY career_skill_id, FOREIGN KEY career_id -> careers.
-SHOW CREATE TABLE career_skills;
-
--- A4 (#16, #39) Columns added to careers.
---     demand_level is an ENUM, so only High / Medium / Low are allowed.
---     PHP runs the ALTER only when SHOW COLUMNS returns no row.
-SHOW COLUMNS FROM careers LIKE 'category';
-SHOW COLUMNS FROM careers LIKE 'demand_level';
--- ALTER TABLE careers ADD COLUMN category VARCHAR(60) NULL;
--- ALTER TABLE careers ADD COLUMN demand_level ENUM('High','Medium','Low') NULL;
-
--- A5 Keys and constraints of the tables these features use.
-SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE
-FROM information_schema.TABLE_CONSTRAINTS
-WHERE TABLE_SCHEMA = DATABASE()
-  AND TABLE_NAME IN ('careers', 'career_skills', 'login_attempts', 'activity_log')
-ORDER BY TABLE_NAME, CONSTRAINT_TYPE;
-
--- A6 Relationships (foreign keys).
---     careers 1 ---- N career_skills        (career_skills.career_id)
---     careers 1 ---- N ai_recommendations   (ai_recommendations.career_id,
---                                            set to NULL by the safe delete C6)
---     users   1 ---- N career_recommendations (joined in D2, E2, F3)
---     users   1 ---- N activity_log          (logical link by user_id, no FK)
-SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
-FROM information_schema.KEY_COLUMN_USAGE
-WHERE TABLE_SCHEMA = DATABASE()
-  AND REFERENCED_TABLE_NAME = 'careers'
-  AND TABLE_NAME IN ('career_skills', 'ai_recommendations');
-
--- A7 Indexes used by the lockout and the reports.
-SHOW INDEX FROM login_attempts;
-
--- A8 Why it is normalized
---   1NF  Every column holds one value. Skills are not kept as one comma
---        list for searching and counting: each skill is its own row in
---        career_skills (C3), so it can be joined, counted and searched.
---   2NF  Every table has a single-column primary key (attempt_id,
---        log_id, career_skill_id, career_id), so no column can depend on
---        only part of the key.
---   3NF  Non-key columns depend only on the key. Login attempts and log
---        events are kept in their own tables instead of extra columns in
---        users, and a career's skills are not repeated inside other
---        tables: they are joined by career_id when needed.
---   Proof: one career, many skill rows, linked by the foreign key.
-SELECT c.career_name, cs.skill_name
-FROM careers c
-JOIN career_skills cs ON cs.career_id = c.career_id
-WHERE c.career_id = @career_id;
-
+-- #####################################################################
+-- 1. QUERIES (PART B - H)
+-- #####################################################################
 
 -- =====================================================================
 -- PART B. LOGIN AND SECURITY        login.php, includes/admin_tools.php
@@ -411,6 +324,11 @@ SELECT ROW_COUNT() AS rows_filled;
 ROLLBACK;
 
 
+
+-- #####################################################################
+-- 2. SUBQUERIES (PART I)
+-- #####################################################################
+
 -- =====================================================================
 -- PART I. SUBQUERIES
 -- =====================================================================
@@ -449,6 +367,105 @@ FROM (SELECT email, COUNT(*) AS failures
 ORDER BY t.failures DESC
 LIMIT 5;
 
+
+
+
+-- #####################################################################
+-- 3. TABLES (PART A, PART J)
+-- #####################################################################
+
+-- =====================================================================
+-- PART A. TABLES, KEYS, CONSTRAINTS, RELATIONSHIPS, NORMALIZATION
+--                                          database.sql, admin_tools.php
+-- =====================================================================
+-- Tables
+--   New tables      : login_attempts (A1), activity_log (A2)
+--   Columns added   : careers.category, careers.demand_level (A4)
+--   Tables used     : careers, career_skills, career_recommendations, users,
+--                     ai_recommendations (all 7 tables: PART J)
+-- =====================================================================
+
+-- A1 (#6, #37) Login attempts table, used by the lockout.
+--     PRIMARY KEY attempt_id. INDEX (email, attempted_at) makes the
+--     lockout COUNT fast. IF NOT EXISTS: safe to run again, an existing
+--     table is left as it is.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  attempt_id   INT AUTO_INCREMENT PRIMARY KEY,
+  email        VARCHAR(150) NOT NULL,
+  ip_address   VARCHAR(45)  NOT NULL,
+  success      TINYINT(1)   NOT NULL DEFAULT 0,
+  attempted_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (email, attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+SHOW CREATE TABLE login_attempts;
+
+-- A2 (#1, #23, #38) Activity log table. PRIMARY KEY log_id.
+--     INDEX on created_at and action help the Reports counts and the
+--     Activity Log filter. user_id has no foreign key on purpose: the
+--     log keeps its history even after a user is deleted.
+CREATE TABLE IF NOT EXISTS activity_log (
+  log_id     INT AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT NULL,
+  user_name  VARCHAR(100) NULL,
+  action     VARCHAR(60)  NOT NULL,
+  details    VARCHAR(255) NULL,
+  ip_address VARCHAR(45)  NULL,
+  created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (created_at),
+  INDEX (action)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+SHOW CREATE TABLE activity_log;
+
+-- A3 (#10, #38) One row per required skill of a career.
+--     PRIMARY KEY career_skill_id, FOREIGN KEY career_id -> careers.
+SHOW CREATE TABLE career_skills;
+
+-- A4 (#16, #39) Columns added to careers.
+--     demand_level is an ENUM, so only High / Medium / Low are allowed.
+--     PHP runs the ALTER only when SHOW COLUMNS returns no row.
+SHOW COLUMNS FROM careers LIKE 'category';
+SHOW COLUMNS FROM careers LIKE 'demand_level';
+-- ALTER TABLE careers ADD COLUMN category VARCHAR(60) NULL;
+-- ALTER TABLE careers ADD COLUMN demand_level ENUM('High','Medium','Low') NULL;
+
+-- A5 Keys and constraints of the tables these features use.
+SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE
+FROM information_schema.TABLE_CONSTRAINTS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('careers', 'career_skills', 'login_attempts', 'activity_log')
+ORDER BY TABLE_NAME, CONSTRAINT_TYPE;
+
+-- A6 Relationships (foreign keys).
+--     careers 1 ---- N career_skills        (career_skills.career_id)
+--     careers 1 ---- N ai_recommendations   (ai_recommendations.career_id,
+--                                            set to NULL by the safe delete C6)
+--     users   1 ---- N career_recommendations (joined in D2, E2, F3)
+--     users   1 ---- N activity_log          (logical link by user_id, no FK)
+SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = DATABASE()
+  AND REFERENCED_TABLE_NAME = 'careers'
+  AND TABLE_NAME IN ('career_skills', 'ai_recommendations');
+
+-- A7 Indexes used by the lockout and the reports.
+SHOW INDEX FROM login_attempts;
+
+-- A8 Why it is normalized
+--   1NF  Every column holds one value. Skills are not kept as one comma
+--        list for searching and counting: each skill is its own row in
+--        career_skills (C3), so it can be joined, counted and searched.
+--   2NF  Every table has a single-column primary key (attempt_id,
+--        log_id, career_skill_id, career_id), so no column can depend on
+--        only part of the key.
+--   3NF  Non-key columns depend only on the key. Login attempts and log
+--        events are kept in their own tables instead of extra columns in
+--        users, and a career's skills are not repeated inside other
+--        tables: they are joined by career_id when needed.
+--   Proof: one career, many skill rows, linked by the foreign key.
+SELECT c.career_name, cs.skill_name
+FROM careers c
+JOIN career_skills cs ON cs.career_id = c.career_id
+WHERE c.career_id = @career_id;
 
 
 /* --------------------------------------------------------------------------
