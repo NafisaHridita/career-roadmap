@@ -35,6 +35,15 @@ C:\xampp\mysql\bin\mysql -u root career_roadmap < database_queries1.sql
 | Transaction | C6 |
 | Views / triggers / procedures | Not used by these features |
 
+## Tables
+
+| Type | Table | Part |
+|---|---|---|
+| New table | `login_attempts` | A1 |
+| New table | `activity_log` | A2 |
+| Columns added | `careers.category`, `careers.demand_level` | A4 |
+| Used | `careers`, `career_skills`, `career_recommendations`, `users` | A3, C, D, E, F |
+
 ## Table Design
 
 | Table | Primary key | Keys / constraints | Relationship |
@@ -56,8 +65,8 @@ Code links point to the `main` branch.
 ### A. Tables
 | Part | Feature | Query | Code |
 |---|---|---|---|
-| A1 | #37, #38 | `login_attempts` DDL | [admin_tools.php:22](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L22) |
-| A2 | #38 | `activity_log` DDL | [admin_tools.php:31](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L31) |
+| A1 | #6, #37 | `login_attempts` DDL | [admin_tools.php:22](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L22) |
+| A2 | #1, #23, #38 | `activity_log` DDL | [admin_tools.php:31](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L31) |
 | A3 | #10 | `career_skills` DDL | [database.sql:108](https://github.com/NafisaHridita/career-roadmap/blob/main/database.sql#L108) |
 | A4 | #16, #39 | `SHOW COLUMNS` → `ALTER TABLE ADD COLUMN` | [module_helpers.php:13](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/module_helpers.php#L13) |
 | A5 | — | Keys and constraints | — |

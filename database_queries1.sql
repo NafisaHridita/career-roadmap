@@ -43,37 +43,41 @@ SET @career_id = 4;             -- Data Analyst on this computer
 -- PART A. TABLES, KEYS, CONSTRAINTS, RELATIONSHIPS, NORMALIZATION
 --                                          database.sql, admin_tools.php
 -- =====================================================================
+-- Tables
+--   New tables      : login_attempts (A1), activity_log (A2)
+--   Columns added   : careers.category, careers.demand_level (A4)
+--   Tables used     : careers, career_skills, career_recommendations, users
+-- =====================================================================
 
--- A1 (#37, #38) Login attempts table, used by the lockout.
+-- A1 (#6, #37) Login attempts table, used by the lockout.
 --     PRIMARY KEY attempt_id. INDEX (email, attempted_at) makes the
---     lockout COUNT fast. CREATE TABLE IF NOT EXISTS = safe to import again.
---
---   CREATE TABLE IF NOT EXISTS login_attempts (
---     attempt_id   INT AUTO_INCREMENT PRIMARY KEY,
---     email        VARCHAR(150) NOT NULL,
---     ip_address   VARCHAR(45)  NOT NULL,
---     success      TINYINT(1)   NOT NULL DEFAULT 0,
---     attempted_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
---     INDEX (email, attempted_at)
---   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+--     lockout COUNT fast. IF NOT EXISTS: safe to run again, an existing
+--     table is left as it is.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  attempt_id   INT AUTO_INCREMENT PRIMARY KEY,
+  email        VARCHAR(150) NOT NULL,
+  ip_address   VARCHAR(45)  NOT NULL,
+  success      TINYINT(1)   NOT NULL DEFAULT 0,
+  attempted_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (email, attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 SHOW CREATE TABLE login_attempts;
 
--- A2 (#38) Activity log table. PRIMARY KEY log_id.
+-- A2 (#1, #23, #38) Activity log table. PRIMARY KEY log_id.
 --     INDEX on created_at and action help the Reports counts and the
 --     Activity Log filter. user_id has no foreign key on purpose: the
 --     log keeps its history even after a user is deleted.
---
---   CREATE TABLE IF NOT EXISTS activity_log (
---     log_id     INT AUTO_INCREMENT PRIMARY KEY,
---     user_id    INT NULL,
---     user_name  VARCHAR(100) NULL,
---     action     VARCHAR(60)  NOT NULL,
---     details    VARCHAR(255) NULL,
---     ip_address VARCHAR(45)  NULL,
---     created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
---     INDEX (created_at),
---     INDEX (action)
---   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS activity_log (
+  log_id     INT AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT NULL,
+  user_name  VARCHAR(100) NULL,
+  action     VARCHAR(60)  NOT NULL,
+  details    VARCHAR(255) NULL,
+  ip_address VARCHAR(45)  NULL,
+  created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (created_at),
+  INDEX (action)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 SHOW CREATE TABLE activity_log;
 
 -- A3 (#10, #38) One row per required skill of a career.
