@@ -1,5 +1,5 @@
 -- =====================================================================
--- CareerRoadmap: queries of the merged features
+-- CareerRoadmap: queries, subqueries and tables
 -- ---------------------------------------------------------------------
 -- These are the same SQL statements the PHP pages run, copied out so
 -- they can be run and studied in phpMyAdmin. The PHP code uses
