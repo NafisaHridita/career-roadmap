@@ -117,6 +117,28 @@ Code-এর link খুললে GitHub-এর **main** branch-এ ঠিক স
 
 ---
 
+## ২.১ File অনুযায়ী: কোন merge হওয়া file-এ কী query
+
+নিচের 11টা file-এ ashasuborna account থেকে merge হওয়া query আছে। এগুলো 16–19 Nov-এর commit, merge হয়েছে PR #1 আর তার আগের commit দিয়ে।
+
+| File (GitHub main) | Query | SQL file-এর অংশ |
+|---|---|---|
+| [admin/reports.php](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/reports.php) | COUNT, COUNT DISTINCT + JOIN, INTERVAL, GROUP BY DATE, COALESCE, GROUP BY + HAVING | E1–E7 |
+| [admin/careers.php](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/careers.php) | INSERT, UPDATE, LOWER() duplicate check, LIKE search, filter, COUNT, transaction delete | C1, C2, C4–C6 |
+| [includes/admin_tools.php](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php) | CREATE TABLE, lockout COUNT + TIMESTAMPDIFF, INSERT/DELETE login_attempts, GROUP BY + HAVING, INSERT activity_log | A1, A2, B2–B6 |
+| [includes/module_helpers.php](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/module_helpers.php) | SHOW COLUMNS + ALTER TABLE, skill row DELETE + INSERT | A4, C3 |
+| [admin/recommendations.php](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/recommendations.php) | COUNT, COUNT DISTINCT, MAX, LEFT JOIN search, DELETE | D1–D3 |
+| [admin/export.php](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/export.php) | 3টা CSV query, LEFT JOIN + GROUP BY | C7, D4, F3 |
+| [admin/activity.php](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/activity.php) | WHERE + LIKE filter, COUNT … CURDATE() | F1, F2 |
+| [login.php](https://github.com/NafisaHridita/career-roadmap/blob/main/login.php) | SELECT user by email | B1 |
+| [student/quiz_result.php](https://github.com/NafisaHridita/career-roadmap/blob/main/student/quiz_result.php) | Career catalog SELECT | G2 |
+| [tools/setup.php](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php) | COUNT, INSERT, UPDATE শুধু খালি ঘরে | H1, H2 |
+| [database.sql](https://github.com/NafisaHridita/career-roadmap/blob/main/database.sql) | CREATE TABLE login_attempts, activity_log, career_skills | A1–A3 |
+
+এই commit-গুলো GitHub-এ দেখুন: https://github.com/NafisaHridita/career-roadmap/commits/main?author=ashasuborna
+
+---
+
 ## ৩. Subquery নিয়ে সত্যি কথা
 
 - Merge হওয়া page-গুলোতে **কোনো subquery নেই।** সেখানে কাজ হয়েছে JOIN, aggregate, GROUP BY + HAVING আর transaction দিয়ে।
