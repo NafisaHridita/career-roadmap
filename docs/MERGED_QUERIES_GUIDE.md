@@ -1,4 +1,4 @@
-# Merged Features: Query Guide
+# Query Guide
 
 ## Files
 

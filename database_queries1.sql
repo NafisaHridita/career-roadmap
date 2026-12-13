@@ -13,7 +13,7 @@
 -- Safe to run: every INSERT / UPDATE / DELETE is inside
 -- START TRANSACTION ... ROLLBACK, so no data is changed.
 --
--- Guide (Bangla): docs/MERGED_QUERIES_GUIDE.md
+-- Guide: docs/MERGED_QUERIES_GUIDE.md
 --
 -- Where each marking point is in this file
 --   Tables, keys, constraints, relationships, normalization .. PART A
