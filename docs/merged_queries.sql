@@ -1,5 +1,5 @@
 -- =====================================================================
--- CareerRoadmap: queries of the merged features (#1 - #44)
+-- CareerRoadmap: queries of the merged features
 -- ---------------------------------------------------------------------
 -- These are the same SQL statements the PHP pages run, copied out so
 -- they can be run and studied in phpMyAdmin. The PHP code uses
@@ -330,7 +330,7 @@ ROLLBACK;
 -- =====================================================================
 -- PART I. SUBQUERY PRACTICE (study only, NOT used by the merged pages)
 -- ---------------------------------------------------------------------
--- The merged pages (#1 - #44) do not use subqueries. The examples below
+-- The merged pages do not use subqueries. The examples below
 -- ask the same tables extra questions with subqueries, to practise the
 -- idea. The app's real subqueries are in database_advanced.sql
 -- (views and procedures of the database module, pull request #3).

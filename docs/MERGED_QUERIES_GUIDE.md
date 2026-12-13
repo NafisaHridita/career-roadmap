@@ -1,6 +1,6 @@
-# Merged feature-এর Query Guide (#1 – #44)
+# Merged feature-এর Query Guide
 
-এই guide-এ main branch-এ merge হওয়া feature (#1 – #44)-এর সব SQL query এক জায়গায় রাখা আছে, যাতে:
+এই guide-এ main branch-এ merge হওয়া feature-এর সব SQL query এক জায়গায় রাখা আছে, যাতে:
 
 1. **Demo-তে** phpMyAdmin-এ চালিয়ে দেখানো যায়
 2. **নিজে পড়ে** বোঝা আর মুখস্থ করা যায়
@@ -119,7 +119,7 @@ Code-এর link খুললে GitHub-এর **main** branch-এ ঠিক স
 
 ## ৩. Subquery নিয়ে সত্যি কথা
 
-- Merge হওয়া page-গুলোতে (#1 – #44) **কোনো subquery নেই।** সেখানে কাজ হয়েছে JOIN, aggregate, GROUP BY + HAVING আর transaction দিয়ে।
+- Merge হওয়া page-গুলোতে **কোনো subquery নেই।** সেখানে কাজ হয়েছে JOIN, aggregate, GROUP BY + HAVING আর transaction দিয়ে।
 - SQL file-এর **অংশ I**-এ 5টা subquery আছে **শুধু অনুশীলনের জন্য।** একই table থেকে নতুন প্রশ্নের উত্তর বের করে, app-এর কোনো page এগুলো চালায় না:
 
 | অংশ | ধরন | কী বের করে |
