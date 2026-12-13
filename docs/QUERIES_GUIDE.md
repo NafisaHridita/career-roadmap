@@ -5,7 +5,7 @@
 | File | Contents |
 |---|---|
 | [`database_queries1.sql`](../database_queries1.sql) | All queries, parts A–I. Runnable. |
-| `docs/MERGED_QUERIES_GUIDE.md` | This index |
+| `docs/QUERIES_GUIDE.md` | This index |
 
 Safe to run: every `INSERT`, `UPDATE` and `DELETE` is inside `START TRANSACTION … ROLLBACK`, so no data changes.
 
