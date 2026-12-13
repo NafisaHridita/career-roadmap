@@ -8,7 +8,7 @@
 
 | File | কী আছে |
 |---|---|
-| [`docs/merged_queries.sql`](merged_queries.sql) | সব query, অংশ A থেকে I পর্যন্ত। সরাসরি চালানো যায় |
+| [`database_queries1.sql`](../database_queries1.sql) (repo-র root-এ) | সব query, অংশ A থেকে I পর্যন্ত। সরাসরি চালানো যায় |
 | `docs/MERGED_QUERIES_GUIDE.md` (এই file) | বাংলায় ব্যাখ্যা, কোথায় কোন code, demo-র ক্রম, viva প্রশ্ন |
 
 > **নিরাপদ:** SQL file-এর সব `INSERT`, `UPDATE` আর `DELETE` চলে `START TRANSACTION … ROLLBACK`-এর ভেতরে। তাই পুরো file চালালেও database-এর কোনো data বদলায় না।
@@ -22,15 +22,46 @@
 2. খুলুন http://localhost/phpmyadmin
 3. বাঁ দিক থেকে **career_roadmap** database-এ click করুন।
 4. উপরে **SQL** tab-এ যান।
-5. `merged_queries.sql` থেকে প্রথমে উপরের **`SET @…`** লাইনগুলো copy করুন।
+5. `database_queries1.sql` থেকে প্রথমে উপরের **`SET @…`** লাইনগুলো copy করুন।
 6. এরপর যে অংশটা দেখাতে চান (যেমন **B2**) সেটা copy করুন।
 7. দুটো একসাথে paste করে **Go** চাপুন।
 8. নিচে ফলাফলের table আসবে।
 
 ### Terminal দিয়ে (পুরো file একবারে)
 ```powershell
-C:\xampp\mysql\bin\mysql -u root career_roadmap < docs\merged_queries.sql
+C:\xampp\mysql\bin\mysql -u root career_roadmap < database_queries1.sql
 ```
+
+---
+
+## ১.১ Marking-এর কোন point কোথায়
+
+| Marking point | `database_queries1.sql`-এর কোন অংশে |
+|---|---|
+| Tables designed, keys, constraints, relationships, normalization | **অংশ A** (A1–A8) |
+| CRUD: Create | B3, B6, C2, C3, G3 |
+| CRUD: Read | B1, C1, C4, C7, D2, F1, G1, G2 |
+| CRUD: Update | C2, C6, H2 |
+| CRUD: Delete | B3, B5, C3, C6, D3 |
+| Joins | D2, D3, D4, F3 (LEFT JOIN), E2 (JOIN), A8 (JOIN) |
+| Subqueries | **অংশ I** (I1–I5) |
+| Aggregates | B2, B4, C5, D1, E1–E7, F2, F3 (COUNT, COUNT DISTINCT, MAX, GROUP BY, HAVING) |
+| Transaction | C6 |
+| Views / triggers / procedures | এই feature-গুলোতে ব্যবহার হয়নি |
+
+### Table design সহজ ভাষায় (অংশ A)
+
+| Table | Primary key | অন্য key বা constraint | Relationship |
+|---|---|---|---|
+| `careers` | `career_id` | `demand_level` ENUM (শুধু High, Medium, Low) | 1টা career → অনেক `career_skills` |
+| `career_skills` | `career_skill_id` | FOREIGN KEY `career_id` → `careers` | অনেক skill → 1টা career |
+| `login_attempts` | `attempt_id` | INDEX `(email, attempted_at)`, NOT NULL, DEFAULT | Email দিয়ে login-এর সাথে যুক্ত |
+| `activity_log` | `log_id` | INDEX `created_at`, INDEX `action` | `user_id` দিয়ে users-এর সাথে যুক্ত (ইচ্ছা করেই FK নেই, user মুছলেও log থাকে) |
+
+**কেন normalized:**
+- **1NF:** প্রতিটা ঘরে একটা মান। Skill কমা দিয়ে একসাথে না রেখে `career_skills`-এ আলাদা row।
+- **2NF:** প্রতিটা table-এর primary key একটা column, তাই key-এর অর্ধেকের উপর কোনো column নির্ভর করে না।
+- **3NF:** Login attempt আর log আলাদা table-এ, `users`-এর ভেতরে অতিরিক্ত column হিসেবে নয়। Skill অন্য table-এ বারবার লেখা নেই, দরকার হলে `career_id` দিয়ে JOIN করা হয়।
 
 ---
 
@@ -44,7 +75,11 @@ Code-এর link খুললে GitHub-এর **main** branch-এ ঠিক স
 | A1 | #37, #38 Login attempts table | `CREATE TABLE login_attempts … INDEX (email, attempted_at)` | [admin_tools.php:22](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L22) |
 | A2 | #38 Activity log table | `CREATE TABLE activity_log … INDEX (created_at), INDEX (action)` | [admin_tools.php:31](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/admin_tools.php#L31) |
 | A3 | #10 Skill-এর table | `career_skills`, প্রতিটা skill আলাদা row | [database.sql:108](https://github.com/NafisaHridita/career-roadmap/blob/main/database.sql#L108) |
-| A4 | #39 পুরনো database auto-update | `SHOW COLUMNS … LIKE` → `ALTER TABLE … ADD COLUMN` | [module_helpers.php:13](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/module_helpers.php#L13) |
+| A4 | #16, #39 নতুন column আর auto-update | `SHOW COLUMNS … LIKE` → `ALTER TABLE … ADD COLUMN` | [module_helpers.php:13](https://github.com/NafisaHridita/career-roadmap/blob/main/includes/module_helpers.php#L13) |
+| A5 | Key আর constraint | `information_schema.TABLE_CONSTRAINTS` | — |
+| A6 | Relationship (FK) | `information_schema.KEY_COLUMN_USAGE` | — |
+| A7 | Index | `SHOW INDEX FROM login_attempts` | — |
+| A8 | Normalization-এর প্রমাণ | `careers JOIN career_skills` | — |
 
 ### B. Login ও Security
 | অংশ | Feature | Query | App-এর code |
