@@ -1,16 +1,4 @@
-/*
-  Nafisa's project work: database query viva reference
-  ===================================================
-  Scope used for this file: authentication and registration, student pages,
-  quiz flow, student profile/settings/account deletion, Career Explorer, and
-  the core admin student/question/career-management work described by Nafisa.
-  Admin recommendation management and features she identified as other
-  contributors' work are intentionally not included.
 
-  This file is a study/reference document, not a batch to run. PHP uses
-  prepared statements; each ? is a value bound by PHP. Example values are
-  explanatory only. Current quiz answers are held in the PHP session.
-*/
 
 USE career_roadmap;
 
