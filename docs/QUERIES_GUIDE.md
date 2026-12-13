@@ -91,7 +91,7 @@ Code links point to the `main` branch.
 |---|---|---|---|
 | D1 | #18 | Summary: `COUNT`, `COUNT DISTINCT`, `MAX` | [recommendations.php:43](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/recommendations.php#L43) |
 | D2 | #19 | Search: `LEFT JOIN` + `LIKE` | [recommendations.php:35](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/recommendations.php#L35) |
-| D3 | #20 | Delete | [recommendations.php:16](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/recommendations.php#L16) |
+| D3 | #20 | Delete | [recommendations.php:16-18](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/recommendations.php#L16-L18) |
 | D4 | #21 | CSV: `LEFT JOIN` | [export.php:18](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/export.php#L18) |
 
 ### E. Reports (#22)

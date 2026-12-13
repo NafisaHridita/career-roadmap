@@ -21,7 +21,7 @@
 --          Read   : B1, C1, C4, C7, D2, F1, G1, G2
 --          Update : C2, C6, H2
 --          Delete : B3, B5, C3, C6, D3
---   Joins          : D2, D3, D4 (LEFT JOIN), E2 (JOIN), F3 (LEFT JOIN)
+--   Joins          : A8 (JOIN), D2, D3, D4 (LEFT JOIN), E2 (JOIN), F3 (LEFT JOIN)
 --   Subqueries     : PART I
 --   Aggregates     : B2, B4, C5, D1, E1 - E7, F2, F3
 --                    (COUNT, COUNT DISTINCT, MAX, GROUP BY, HAVING)
