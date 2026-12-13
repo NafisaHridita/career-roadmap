@@ -332,8 +332,7 @@ ROLLBACK;
 -- ---------------------------------------------------------------------
 -- The merged pages do not use subqueries. The examples below
 -- ask the same tables extra questions with subqueries, to practise the
--- idea. The app's real subqueries are in database_advanced.sql
--- (views and procedures of the database module, pull request #3).
+-- idea.
 -- =====================================================================
 
 -- I1 Scalar subquery in WHERE: careers that need more skills than average.

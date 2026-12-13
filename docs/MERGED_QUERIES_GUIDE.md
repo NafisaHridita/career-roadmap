@@ -130,8 +130,6 @@ Code-এর link খুললে GitHub-এর **main** branch-এ ঠিক স
 | I4 | Correlated subquery (`SELECT`-এর ভেতরে) | প্রতিটা career-এর skill সংখ্যা |
 | I5 | Derived table (`FROM (SELECT …) t`) | কোন email-এ সবচেয়ে বেশি ভুল login |
 
-- App-এর **আসল** subquery (correlated, EXISTS, NOT EXISTS, derived table) আছে `database_advanced.sql`-এর view আর procedure-এ। ওটা pull request #3-এর অংশ।
-
 ---
 
 ## ৪. Concept সহজ ভাষায়
@@ -169,7 +167,7 @@ Code-এর link খুললে GitHub-এর **main** branch-এ ঠিক স
 7. **D1, D2:** Summary আর LEFT JOIN search।
 8. **E4 → E7:** দৈনিক chart (`GROUP BY DATE`) আর top skill (`HAVING`)।
 9. **F3:** LEFT JOIN + GROUP BY। যে student-এর কোনো result নেই, তাকেও 0 দেখায়।
-10. **I2 / I3:** Subquery-র উদাহরণ। বলবেন: "app-এর আসল subquery আছে database module-এ।"
+10. **I2 / I3:** Subquery-র উদাহরণ। বলবেন: "এগুলো একই table থেকে অনুশীলনের subquery।"
 
 ---
 
@@ -194,4 +192,4 @@ Code-এর link খুললে GitHub-এর **main** branch-এ ঠিক স
 উত্তর: `login_attempts`-এ গত 15 মিনিটের ভুল চেষ্টা `COUNT(*)` করি। 5 বা তার বেশি হলে lock। `TIMESTAMPDIFF` দিয়ে কত সেকেন্ড বাকি তা বের করি।
 
 **প্রশ্ন: তোমার merge হওয়া অংশে subquery আছে?**
-উত্তর: Page-গুলোতে নেই, সেখানে JOIN আর aggregate দিয়ে কাজ হয়েছে। Subquery, view, procedure আর trigger আছে database module-এ (pull request #3)।
+উত্তর: Page-গুলোতে নেই, সেখানে JOIN আর aggregate দিয়ে কাজ হয়েছে। একই table থেকে subquery-র 5টা অনুশীলন SQL file-এর অংশ I-এ আছে।
