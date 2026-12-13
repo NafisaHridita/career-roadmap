@@ -4,7 +4,7 @@
 
 | File | Contents |
 |---|---|
-| [`database_queries1.sql`](../database_queries1.sql) | All queries, parts A–I. Runnable. |
+| [`database_queries1.sql`](../database_queries1.sql) | All queries and tables, parts A–J. Runnable. |
 | `docs/QUERIES_GUIDE.md` | This index |
 
 Safe to run: every `INSERT`, `UPDATE` and `DELETE` is inside `START TRANSACTION … ROLLBACK`, so no data changes.
@@ -117,13 +117,17 @@ Order: queries (B–H), subqueries (I), tables (A, J). Code links point to the `
 | Columns added | `careers.category`, `careers.demand_level` | A4 |
 | Used | `careers`, `career_skills`, `career_recommendations`, `users`, `ai_recommendations` | A3, C, D, E, F |
 | All 7 tables (CREATE TABLE) | | J |
+| Read once | `questions` (setup count, defined in `database.sql`) | H1 |
 
 ## Table Design
 
 | Table | Primary key | Keys / constraints | Relationship |
 |---|---|---|---|
+| `users` | `user_id` | UNIQUE `email`, `account_status` ENUM | 1 user → N `career_recommendations` |
 | `careers` | `career_id` | `demand_level` ENUM | 1 career → N `career_skills` |
 | `career_skills` | `career_skill_id` | FK `career_id` → `careers` | N skills → 1 career |
+| `career_recommendations` | `recommendation_id` | FK `user_id` → `users` ON DELETE CASCADE | N results → 1 user |
+| `ai_recommendations` | `recommendation_id` | FK `career_id` → `careers`, FK `assessment_id` | N rows → 1 career |
 | `login_attempts` | `attempt_id` | INDEX `(email, attempted_at)` | By email |
 | `activity_log` | `log_id` | INDEX `created_at`, INDEX `action` | By `user_id` (no FK, log keeps history) |
 

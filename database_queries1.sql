@@ -4,7 +4,7 @@
 -- These are the same SQL statements the PHP pages run, copied out so
 -- they can be run and studied in phpMyAdmin. The PHP code uses
 -- prepared statements with "?"; here the "?" values are replaced by
--- @variables that are set at the top of each section.
+-- @variables, set at the top of the file or of the part that uses them.
 --
 -- How to run:
 --   phpMyAdmin -> career_roadmap -> SQL tab -> paste one section -> Go
@@ -38,7 +38,7 @@ SET @days      = 14;            -- Reports period: 7, 14 or 30
 SET @lock_min  = 15;            -- LOGIN_LOCK_MINUTES
 SET @max_fail  = 5;             -- LOGIN_MAX_FAILURES
 SET @search    = '%SQL%';       -- search box text wrapped in % %
-SET @career_id = 4;             -- Data Analyst on this computer
+SET @career_id = 4;             -- any career_id from your careers table
 
 
 
@@ -237,10 +237,10 @@ FROM career_recommendations
 WHERE result_text LIKE '%Data Analyst%';
 
 -- E6 Careers by category and by demand: COALESCE + NULLIF + GROUP BY.
-SELECT COALESCE(NULLIF(category, ''), 'Not set') AS category, COUNT(*) AS careers
+SELECT COALESCE(NULLIF(category, ''), 'Not set') AS cat, COUNT(*) AS careers
 FROM careers
-GROUP BY category
-ORDER BY careers DESC, category;
+GROUP BY cat
+ORDER BY careers DESC, cat;
 
 SELECT COALESCE(demand_level, 'Not set') AS demand, COUNT(*) AS careers
 FROM careers
@@ -383,6 +383,7 @@ LIMIT 5;
 --   Columns added   : careers.category, careers.demand_level (A4)
 --   Tables used     : careers, career_skills, career_recommendations, users,
 --                     ai_recommendations (all 7 tables: PART J)
+--   Read only once  : questions (H1, setup count; defined in database.sql)
 -- =====================================================================
 
 -- A1 (#6, #37) Login attempts table, used by the lockout.
@@ -432,7 +433,8 @@ SHOW COLUMNS FROM careers LIKE 'demand_level';
 SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE
 FROM information_schema.TABLE_CONSTRAINTS
 WHERE TABLE_SCHEMA = DATABASE()
-  AND TABLE_NAME IN ('careers', 'career_skills', 'login_attempts', 'activity_log')
+  AND TABLE_NAME IN ('users', 'careers', 'career_skills', 'career_recommendations',
+                     'ai_recommendations', 'login_attempts', 'activity_log')
 ORDER BY TABLE_NAME, CONSTRAINT_TYPE;
 
 -- A6 Relationships (foreign keys).
@@ -444,8 +446,8 @@ ORDER BY TABLE_NAME, CONSTRAINT_TYPE;
 SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
 FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA = DATABASE()
-  AND REFERENCED_TABLE_NAME = 'careers'
-  AND TABLE_NAME IN ('career_skills', 'ai_recommendations');
+  AND REFERENCED_TABLE_NAME IN ('careers', 'users')
+  AND TABLE_NAME IN ('career_skills', 'ai_recommendations', 'career_recommendations');
 
 -- A7 Indexes used by the lockout and the reports.
 SHOW INDEX FROM login_attempts;
