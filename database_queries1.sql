@@ -407,11 +407,7 @@ ROLLBACK;
 
 
 -- =====================================================================
--- PART I. SUBQUERY PRACTICE (study only, NOT used by the merged pages)
--- ---------------------------------------------------------------------
--- The merged pages do not use subqueries. The examples below
--- ask the same tables extra questions with subqueries, to practise the
--- idea.
+-- PART I. SUBQUERIES
 -- =====================================================================
 
 -- I1 Scalar subquery in WHERE: careers that need more skills than average.

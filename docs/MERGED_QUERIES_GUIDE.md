@@ -125,7 +125,7 @@ Code links point to the `main` branch.
 | H1 | Existing data: `COUNT` | [setup.php:22](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php#L22) |
 | H2 | Fill empty fields: `UPDATE … IS NULL` | [setup.php:110](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php#L110) |
 
-### I. Subqueries (practice, not used by the pages)
+### I. Subqueries
 | Part | Type | Result |
 |---|---|---|
 | I1 | Scalar | Careers needing more skills than average |
