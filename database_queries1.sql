@@ -18,9 +18,9 @@
 -- Order: 1. Queries (B - H)  2. Subqueries (I)  3. Tables (A, J)
 --
 -- Where each marking point is in this file
---   CRUD   Create : B3, B6, C2, C3, G3
---          Read   : B1, C1, C4, C7, D2, F1, G1, G2
---          Update : C2, C6, H2
+--   CRUD   Create : B3, B6, C2, C3, G3, H3, H4, H5
+--          Read   : B1, C1, C4, C5, C6, C7, D2, E5, F1, G1, G2, H3
+--          Update : C2, C6, H2, H3
 --          Delete : B3, B5, C3, C6, D3
 --   Joins          : A8 (JOIN), D2, D3, D4 (LEFT JOIN), E2 (JOIN), F3 (LEFT JOIN)
 --   Subqueries     : PART I
@@ -140,10 +140,14 @@ ORDER BY career_name;
 
 -- C5 (#15) Totals at the top of the page.
 SELECT COUNT(*) AS careers FROM careers;
+--     Skill total: PHP splits each list and adds the counts.
+SELECT required_skills FROM careers;
 
 -- C6 (#12) Safe delete: three steps in ONE transaction.
+--     The name is read first, for the "Career deleted" log line.
 --     Child rows first, so the foreign key allows the delete.
 --     The page runs COMMIT; here we ROLLBACK so nothing is lost.
+SELECT career_name FROM careers WHERE career_id = @career_id;
 START TRANSACTION;
 DELETE FROM career_skills WHERE career_id = @career_id;
 UPDATE ai_recommendations SET career_id = NULL WHERE career_id = @career_id;
@@ -221,6 +225,9 @@ WHERE action IN ('login_failed', 'login_locked', 'login_blocked')
   AND created_at > NOW() - INTERVAL @days DAY;
 
 -- E4 Daily charts: GROUP BY DATE().
+--     Today's date comes from the database, so the chart days match it.
+SELECT CURDATE() AS today;
+
 SELECT DATE(created_at) AS day, COUNT(*) AS signups
 FROM users
 WHERE role = 'student' AND created_at > CURDATE() - INTERVAL @days DAY
@@ -232,6 +239,9 @@ WHERE created_at > CURDATE() - INTERVAL @days DAY
 GROUP BY day;
 
 -- E5 Most recommended careers: LIKE per career name.
+--     First the list of names, then one COUNT for each name.
+SELECT career_name FROM careers ORDER BY career_name;
+
 SELECT COUNT(*) AS results_mentioning_data_analyst
 FROM career_recommendations
 WHERE result_text LIKE '%Data Analyst%';
@@ -253,6 +263,9 @@ GROUP BY skill_name
 HAVING careers > 0
 ORDER BY careers DESC, skill_name
 LIMIT 8;
+
+-- E8 "Generated at" time under the report title.
+SELECT DATE_FORMAT(NOW(), '%e %b %Y, %l:%i %p') AS generated_at;
 
 
 -- =====================================================================
@@ -323,6 +336,36 @@ WHERE career_name = 'Data Analyst' AND (category IS NULL OR category = '');
 SELECT ROW_COUNT() AS rows_filled;
 ROLLBACK;
 
+-- H3 Admin account: if the email exists, promote it to admin (keeps its
+--     user_id); if not, create a new admin. PHP stores a password_hash().
+SET @admin_email = 'setup-demo@test.com';
+SET @admin_hash  = '$2y$10$demo.hash.only.for.this.example.not.a.real.password';
+SELECT user_id FROM users WHERE email = @admin_email LIMIT 1;
+START TRANSACTION;
+INSERT INTO users (name, email, password, role, account_status)
+VALUES ('Setup Admin', @admin_email, @admin_hash, 'admin', 'approved');
+SET @admin_id = LAST_INSERT_ID();
+UPDATE users SET name = 'Setup Admin', password = @admin_hash, role = 'admin', account_status = 'approved'
+WHERE user_id = @admin_id;
+ROLLBACK;
+
+-- H4 Sample careers, added only when the careers table is empty.
+--     Each career's skills are then saved as rows (C3).
+START TRANSACTION;
+INSERT INTO careers (career_name, description, required_skills)
+VALUES ('Setup Demo Career', 'Added by setup.', 'Planning\nCommunication');
+ROLLBACK;
+
+-- H5 Sample quiz questions with four options (A - D), added only when
+--     there are no approved questions.
+START TRANSACTION;
+INSERT INTO questions (question_text, category, status)
+VALUES ('How do you prefer to work?', 'Work style', 'approved');
+SET @question_id = LAST_INSERT_ID();
+INSERT INTO options (option_label, question_id, option_text, score_value, category)
+VALUES ('A', @question_id, 'Alone, focused on details', 0, 'Work style');
+ROLLBACK;
+
 
 
 -- #####################################################################
@@ -383,7 +426,7 @@ LIMIT 5;
 --   Columns added   : careers.category, careers.demand_level (A4)
 --   Tables used     : careers, career_skills, career_recommendations, users,
 --                     ai_recommendations (all 7 tables: PART J)
---   Read only once  : questions (H1, setup count; defined in database.sql)
+--   Setup only      : questions, options (H1, H5; defined in database.sql)
 -- =====================================================================
 
 -- A1 (#6, #37) Login attempts table, used by the lockout.
@@ -419,6 +462,8 @@ SHOW CREATE TABLE activity_log;
 
 -- A3 (#10, #38) One row per required skill of a career.
 --     PRIMARY KEY career_skill_id, FOREIGN KEY career_id -> careers.
+--     PHP checks the table exists before saving skill rows (C3).
+SHOW TABLES LIKE 'career_skills';
 SHOW CREATE TABLE career_skills;
 
 -- A4 (#16, #39) Columns added to careers.
@@ -428,6 +473,11 @@ SHOW COLUMNS FROM careers LIKE 'category';
 SHOW COLUMNS FROM careers LIKE 'demand_level';
 -- ALTER TABLE careers ADD COLUMN category VARCHAR(60) NULL;
 -- ALTER TABLE careers ADD COLUMN demand_level ENUM('High','Medium','Low') NULL;
+
+--     users.created_at is needed by the Reports sign-up chart (E4).
+SHOW COLUMNS FROM users LIKE 'created_at';
+-- Run only if users.created_at is missing:
+-- ALTER TABLE users ADD COLUMN created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP;
 
 -- A5 Keys and constraints of the tables these features use.
 SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE

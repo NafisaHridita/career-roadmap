@@ -24,9 +24,9 @@ C:\xampp\mysql\bin\mysql -u root career_roadmap < database_queries1.sql
 
 | Point | Part |
 |---|---|
-| CRUD – Create | B3, B6, C2, C3, G3 |
-| CRUD – Read | B1, C1, C4, C7, D2, F1, G1, G2 |
-| CRUD – Update | C2, C6, H2 |
+| CRUD – Create | B3, B6, C2, C3, G3, H3, H4, H5 |
+| CRUD – Read | B1, C1, C4, C5, C6, C7, D2, E5, F1, G1, G2, H3 |
+| CRUD – Update | C2, C6, H2, H3 |
 | CRUD – Delete | B3, B5, C3, C6, D3 |
 | Joins | A8, D2, D3, D4, E2, F3 |
 | Subqueries | I1–I5 |
@@ -78,6 +78,7 @@ Order: queries (B–H), subqueries (I), tables (A, J). Code links point to the `
 | E5 | `LIKE` count | [reports.php:43](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/reports.php#L43) |
 | E6 | `COALESCE` + `GROUP BY` | [reports.php:51](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/reports.php#L51) |
 | E7 | Top skills: `HAVING` + `LIMIT` | [reports.php:55](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/reports.php#L55) |
+| E8 | Report time: `DATE_FORMAT(NOW())` | [reports.php:71](https://github.com/NafisaHridita/career-roadmap/blob/main/admin/reports.php#L71) |
 
 ### F. Activity Log & CSV
 | Part | Feature | Query | Code |
@@ -98,6 +99,9 @@ Order: queries (B–H), subqueries (I), tables (A, J). Code links point to the `
 |---|---|---|
 | H1 | Existing data: `COUNT` | [setup.php:22](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php#L22) |
 | H2 | Fill empty fields: `UPDATE … IS NULL` | [setup.php:110](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php#L110) |
+| H3 | Admin account: find, `INSERT` or `UPDATE` | [setup.php:40](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php#L40) |
+| H4 | Sample careers: `INSERT` | [setup.php:86](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php#L86) |
+| H5 | Sample questions and options: `INSERT` | [setup.php:136](https://github.com/NafisaHridita/career-roadmap/blob/main/tools/setup.php#L136) |
 
 ### I. Subqueries
 | Part | Type | Result |
@@ -117,7 +121,7 @@ Order: queries (B–H), subqueries (I), tables (A, J). Code links point to the `
 | Columns added | `careers.category`, `careers.demand_level` | A4 |
 | Used | `careers`, `career_skills`, `career_recommendations`, `users`, `ai_recommendations` | A3, C, D, E, F |
 | All 7 tables (CREATE TABLE) | | J |
-| Read once | `questions` (setup count, defined in `database.sql`) | H1 |
+| Setup only | `questions`, `options` (defined in `database.sql`) | H1, H5 |
 
 ## Table Design
 
