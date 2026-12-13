@@ -24,7 +24,7 @@ C:\xampp\mysql\bin\mysql -u root career_roadmap < database_queries1.sql
 
 | Point | Part |
 |---|---|
-| Tables, keys, constraints, relationships, normalization | A1–A8 |
+| Tables, keys, constraints, relationships, normalization | A1–A8, J |
 | CRUD – Create | B3, B6, C2, C3, G3 |
 | CRUD – Read | B1, C1, C4, C7, D2, F1, G1, G2 |
 | CRUD – Update | C2, C6, H2 |
@@ -42,7 +42,8 @@ C:\xampp\mysql\bin\mysql -u root career_roadmap < database_queries1.sql
 | New table | `login_attempts` | A1 |
 | New table | `activity_log` | A2 |
 | Columns added | `careers.category`, `careers.demand_level` | A4 |
-| Used | `careers`, `career_skills`, `career_recommendations`, `users` | A3, C, D, E, F |
+| Used | `careers`, `career_skills`, `career_recommendations`, `users`, `ai_recommendations` | A3, C, D, E, F |
+| All 7 tables (CREATE TABLE) | | J |
 
 ## Table Design
 

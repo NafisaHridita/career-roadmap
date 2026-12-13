@@ -16,7 +16,7 @@
 -- Guide: docs/QUERIES_GUIDE.md
 --
 -- Where each marking point is in this file
---   Tables, keys, constraints, relationships, normalization .. PART A
+--   Tables, keys, constraints, relationships, normalization .. PART A, PART J
 --   CRUD   Create : B3, B6, C2, C3, G3
 --          Read   : B1, C1, C4, C7, D2, F1, G1, G2
 --          Update : C2, C6, H2
@@ -46,7 +46,8 @@ SET @career_id = 4;             -- Data Analyst on this computer
 -- Tables
 --   New tables      : login_attempts (A1), activity_log (A2)
 --   Columns added   : careers.category, careers.demand_level (A4)
---   Tables used     : careers, career_skills, career_recommendations, users
+--   Tables used     : careers, career_skills, career_recommendations, users,
+--                     ai_recommendations (all 7 tables: PART J)
 -- =====================================================================
 
 -- A1 (#6, #37) Login attempts table, used by the lockout.
@@ -447,5 +448,103 @@ FROM (SELECT email, COUNT(*) AS failures
       GROUP BY email) AS t
 ORDER BY t.failures DESC
 LIMIT 5;
+
+
+
+/* --------------------------------------------------------------------------
+   J. Tables used by these features
+   Fresh installs: import database.sql first. Each CREATE TABLE uses
+   IF NOT EXISTS, so running it again leaves an existing table unchanged.
+   New tables: login_attempts, activity_log.
+   Columns added: careers.category, careers.demand_level.
+   -------------------------------------------------------------------------- */
+
+-- 1. Accounts. Login (B1), Reports (E) and the students CSV (F3) read it.
+CREATE TABLE IF NOT EXISTS users (
+  user_id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  role VARCHAR(20) DEFAULT 'student',
+  account_status ENUM('pending','approved') NOT NULL DEFAULT 'approved',
+  created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2. Careers. Add, edit, delete, search and CSV (C1 - C7).
+CREATE TABLE IF NOT EXISTS careers (
+  career_id INT AUTO_INCREMENT PRIMARY KEY,
+  career_name VARCHAR(150) NOT NULL,
+  description TEXT NULL,
+  required_skills TEXT NULL,
+  created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  category VARCHAR(60) NULL,
+  demand_level ENUM('High','Medium','Low') NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Run only if careers.category is missing:
+-- ALTER TABLE careers ADD COLUMN category VARCHAR(60) NULL;
+
+-- Run only if careers.demand_level is missing:
+-- ALTER TABLE careers ADD COLUMN demand_level ENUM('High','Medium','Low') NULL;
+
+-- 3. One row per required skill of a career (C3, E7, A8).
+CREATE TABLE IF NOT EXISTS career_skills (
+  career_skill_id INT AUTO_INCREMENT PRIMARY KEY,
+  career_id INT NULL,
+  skill_name VARCHAR(150) NULL,
+  importance VARCHAR(50) NULL,
+  INDEX (career_id),
+  CONSTRAINT career_skills_ibfk_1 FOREIGN KEY (career_id) REFERENCES careers(career_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4. Saved AI results. Summary, search, delete and CSV (D1 - D4, G3).
+CREATE TABLE IF NOT EXISTS career_recommendations (
+  recommendation_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  result_text MEDIUMTEXT NOT NULL,
+  created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (user_id),
+  INDEX (created_at),
+  CONSTRAINT career_recommendations_user_fk FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 5. Older AI table. The safe career delete (C6) sets career_id to NULL here.
+CREATE TABLE IF NOT EXISTS ai_recommendations (
+  recommendation_id INT AUTO_INCREMENT PRIMARY KEY,
+  assessment_id INT NULL,
+  career_id INT NULL,
+  ai_explanation TEXT NULL,
+  skill_gap TEXT NULL,
+  learning_roadmap TEXT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX (assessment_id),
+  INDEX (career_id),
+  CONSTRAINT ai_recommendations_ibfk_1 FOREIGN KEY (assessment_id) REFERENCES assessments(assessment_id),
+  CONSTRAINT ai_recommendations_ibfk_2 FOREIGN KEY (career_id) REFERENCES careers(career_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6. Login attempts. Lockout and unlock (B2 - B5). New table.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  attempt_id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(150) NOT NULL,
+  ip_address VARCHAR(45) NOT NULL,
+  success TINYINT(1) NOT NULL DEFAULT 0,
+  attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (email, attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 7. Activity log. Log, filter, counts and CSV (B6, E3, F1, F2). New table.
+--    user_id has no foreign key, so the log stays after a user is deleted.
+CREATE TABLE IF NOT EXISTS activity_log (
+  log_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  user_name VARCHAR(100) NULL,
+  action VARCHAR(60) NOT NULL,
+  details VARCHAR(255) NULL,
+  ip_address VARCHAR(45) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (created_at),
+  INDEX (action)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- End of file
