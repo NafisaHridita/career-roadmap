@@ -66,6 +66,37 @@ if (ensureAdminProfileTable($conn)) {
             <article class="card quiz"><div class="card-top"><span class="icon">📝</span><h2>AI Career Quiz</h2></div><p>Generate questions, review drafts, and manage approved questions.</p><div class="actions"><a href="add_question.php">Generate questions</a><a href="manage_questions.php">Review questions</a><a href="question_list.php">Question List</a></div></article>
             <article class="card careers"><div class="card-top"><span class="icon">🌷</span><h2>Career Management</h2></div><p>Add career paths and keep their descriptions and required skills up to date.</p><div class="actions"><a href="careers.php">Manage careers and skills</a></div></article>
             <article class="card recommendations"><div class="card-top"><span class="icon">💌</span><h2>AI Recommendations</h2></div><p>Browse the career analyses students have received from the quiz.</p><div class="actions"><a href="recommendations.php">View recommendations</a></div></article>
+        
+            <article class="card trends">
+                <div class="card-top">
+                    <span class="icon">🌱</span>
+                    <h2>Career Market Trends</h2>
+                </div>
+                <p>To provide an overall overview of the current career market and allow users to search and filter career-related market information.</p>
+                <div class="actions">
+                    <a href="market_trends.php">Market trends</a>
+                    <a href="trending_career.php">Trending Career</a>
+                    <a href="career_demand.php">Career Demand</a>
+                    <a href="future_scope.php">Future Scope</a>
+                    <a href="industry_report.php">Industry Report</a>
+                </div>
+            </article>
+            
+            
+            <article class="card recommendations">
+                <div class="card-top">
+                    <span class="icon">💌</span>
+                    <h2>Alternative Career Suggestions</h2>
+                </div>
+                <p>To suggest alternative career options based on the user's skills, interests, education, and preferred career field.</p>
+                <div class="actions">
+                    <a href="alternative_careers.php">Alternative Careers</a>
+                    <a href="related_careers.php">Related Careers</a>
+                    <a href="career_transition.php">Career Transition</a>
+                    <a href="alternative_details.php">Alternative Details</a>
+                </div>
+            </article>
+
         </section>
     </main>
     <script>

@@ -1,19 +1,29 @@
 <?php
 
-session_start();
-if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header('Location: ../login.php'); exit(); }
+	session_start();
+	if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header('Location: ../login.php'); exit(); }
 
-require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php';
+	require_once '../config/db.php'; require_once '../includes/module_helpers.php'; require_once '../includes/admin_tools.php';
+	require_once '../includes/common_data.php';
 
-//$error=''; $message='';
+	// Adds the category and demand_level columns (and the activity log) when missing.
+	ensureAdminToolTables($conn);
 
-// Adds the category and demand_level columns (and the activity log) when missing.
-ensureAdminToolTables($conn);
+	// [ashasuborna] Form keeps input when a save fails (#13)
+	// Keep what the admin typed when saving fails, so nothing has to be retyped.
+	$form=$_POST;
+	function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 
+	const INPUT_CAREER_DEMAND = [
+		['Career Name', 'career', CAREER_NAME],
+		['Industry', 'industry', CAREER_INDUSTRY],
+		['Location', 'location', CAREER_LOCATION],
+		['Experience Level', 'experience', EXPERIENCE_LEVEL],
+		['Job Type', 'job_type', JOB_TYPE]
+	];
 
-//function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
-
-const CAREER_DEMAND = '[ 
+	const CAREER_DEMAND = '[
+	[
 	{
 		"Career": "Data Scientist",
 		"Industry": "Information Technology (IT)",
@@ -27,16 +37,18 @@ const CAREER_DEMAND = '[
         "Job Demand Status": "Growing",
         "Future Employment Opportunities": "Very Promising"
 	},
-  {
-    "Job Demand Comparison": [
-      {"TH": ["Related Career", "Demand Level"]},
-      {"TD": ["Data Scientist", "High"]},
-      {"TD": ["Machine Learning Engineer", "High"]},
-		  {"TD": ["Business Intelligence Analyst", "High"]},
-		  {"TD": ["Database Administrator", "Moderate"]}
-    ]
-  }
-]';
+  	{
+    	"Job Demand Comparison": 
+			[
+      			["Related Career", "Demand Level"],
+      			["Data Scientist", "High"],
+      			["Machine Learning Engineer", "High"],
+		  		["Business Intelligence Analyst", "High"],
+		  		["Database Administrator", "Moderate"]
+    		]
+  	}
+	]
+	]';
 
 	//try {
 		$jsonarray = json_decode(CAREER_DEMAND, true);
@@ -44,8 +56,7 @@ const CAREER_DEMAND = '[
 	//} catch (JsonException $e) {
 	//	echo "JSON Error: " . $e->getMessage();
 	//}
-
-    ?>
+?>
 
 <!doctype html>
 <html lang="en">
@@ -69,48 +80,28 @@ const CAREER_DEMAND = '[
 		</a>
 		<a href="../logout.php" style="position:fixed;top:18px;right:22px;background:#5633a3;color:white;padding:10px 16px;border-radius:6px;text-decoration:none;z-index:10">Logout</a>
 		<main class="wrap">
-		<?=adminToolsNav('careers.php')?>
-		<h1> Trending Career <a class="btn-link" href="export.php?type=careers">⬇ Export CSV</a></h1>
-		<p>
-			To display currently popular and trending career opportunities.
-		</p>
+		<h1> Career Demand Analysis </h1>
+		<p>	To analyze current job market demand and employment opportunities for different careers. </p>
 
         <div class="grid">
 			<section>
 				<h2> </h2>
 				<form method="post">
-					<input type="hidden" name="career_id" value="<?= (int)($form['career_id']??0) ?>">
-					<label> Career name <input name="career_name" maxlength="150" required value="<?=e($form['career_name']??'')?>"> </label>
-					<label> Description <textarea name="description"><?=e($form['description']??'')?></textarea> </label>
-					<label> Required skills (one per line) <textarea name="required_skills" required placeholder="Communication&#10;Problem solving"><?=e($form['required_skills']??'')?></textarea> </label>
-					<div class="two">
-						<label> Category <select name="category"> 
-							<option value=""> Not set </option> 
-							<?php foreach(CAREER_CATEGORIES as $cat):?> 
-								<option<?=($form['category']??'')===$cat?' selected':''?>><?=e($cat)?></option>
-							<?php endforeach;?>
-						</select> </label>
-						<label> Job demand <select name="demand_level">
-							<option value=""> Not set </option>
-							<?php foreach(CAREER_DEMAND_LEVELS as $lvl):?>
-								<option<?=($form['demand_level']??'')===$lvl?' selected':''?>><?=e($lvl)?></option>
-							<?php endforeach;?>
-						</select></label>
+					<div class="three">
+						<?php
+							foreach (INPUT_CAREER_DEMAND as [$caption, $var, $list]) {
+								parse_input($caption, $var, $list, $form); 
+							}
+						?>
 					</div>
 					<button name="save_career" value="1"> Save career </button>
-					
-				</form>
-			</section>
-			<section>
-				<h2> Careers </h2>
-				<form method="get" class="search filters">
 				</form>
 			</section>
 			
 			<section>
 					<?php
 						if (isset($form['career']) && $form['career'] > -1 && $form['career'] < count($jsonarray)) 
-							foreach($jsonarray[$form['career']] as $key => $value) echo "<label><b>$key:</b></label> <input readonly value='$value' /> <br>";
+							parse_output($jsonarray[$form['career']]);
 						else echo ''; 
 					?>
 			</section>

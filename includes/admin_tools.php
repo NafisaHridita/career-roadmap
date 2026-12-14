@@ -9,6 +9,23 @@ const LOGIN_LOCK_MINUTES = 15;   // ...within this many minutes before the login
 const CAREER_CATEGORIES = ['Technology', 'Data & Analytics', 'Design & Creative', 'Business & Management', 'Education', 'Healthcare', 'Marketing & Media', 'Other'];
 const CAREER_DEMAND_LEVELS = ['High', 'Medium', 'Low'];
 
+const CAREER_NAME = ['Software Engineer', 'Data Scientist', 'Web Developer', 'Graphic Designer'];
+const CAREER_SEARCH = ['AI Engineer', 'Digital Marketing Specialist'];
+const CAREER_CATEGORY = ['Nursing', 'Technology / IT'];
+const CAREER_LOCATION = ['Bangladesh', 'USA', 'Canada', 'UK', 'Remote/Worldwide'];
+const CAREER_INDUSTRY = ['Information Technology (IT)', 'Software Development', 'Healthcare', 'Banking', 'Education', 'Engineering'];
+const EXPERIENCE_LEVEL = ['Entry Level', 'Mid-Level', 'Senior Level'];
+const TIME_PERIOD = ['Last 6 Months', 'Last 1 Year', 'Last 5 Years'];
+const JOB_TYPE = ['Full-time', 'Part-time', 'Contract'];
+const PREDICTION_TIMELINE = ['2030','2026'];
+const CAREER_EDUCATION = ['Bachelor\'s Degree'];
+//const CAREER_SKILLS = ['Programming', 'HTML', 'CSS', 'Designing','Problem Solving'},{'Photoshop', 'Illustrator', 'Creativity', 'Designing'}];
+const CAREER_INTERESTS = ['Technology', 'Designing'];
+const TARGET_CAREER = ['UI/UX Designer'];
+const LEARNING_TIME = ['2 hours/day'];
+const TRANSITION_PREFERENCE = ['6 Months'];
+
+
 // Creates the tables and columns once per request. Additive only: existing data is kept.
 // [ashasuborna] Creates login_attempts, activity_log and new columns on older databases (#38, #39)
 function ensureAdminToolTables(mysqli $conn): bool
